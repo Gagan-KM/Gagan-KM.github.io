@@ -156,6 +156,50 @@ body {
   font-size: clamp(2.1rem, 4vw, 3.4rem);
 }
 
+.title-wheel {
+  position: relative;
+  z-index: 0;
+  display: inline-block;
+  width: fit-content;
+  max-width: 100%;
+  isolation: isolate;
+}
+
+.title-wheel::before {
+  position: absolute;
+  top: 50%;
+  left: 1em;
+  z-index: -1;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  content: "";
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+.title-wheel::before {
+  width: clamp(8rem, 12vw, 11rem);
+  background: url("/images/title-wheel.svg") center / contain no-repeat;
+  filter: drop-shadow(0 0 10px rgb(255 175 117 / 58%));
+  opacity: 1;
+}
+
+.hero .title-wheel::before {
+  width: clamp(9rem, 13vw, 12rem);
+}
+
+@keyframes title-wheel-spin {
+  to {
+    transform: translate(-50%, -50%) rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .title-wheel::before {
+    animation: title-wheel-spin 72s linear infinite;
+  }
+}
+
 .text-link {
   color: var(--color-ink);
   text-decoration: underline;
