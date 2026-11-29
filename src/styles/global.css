@@ -1,0 +1,181 @@
+@import "tailwindcss";
+@import "@fontsource/source-serif-4/latin-400.css";
+@import "@fontsource/source-serif-4/latin-600.css";
+@import "@fontsource/source-sans-3/latin-400.css";
+@import "@fontsource/source-sans-3/latin-600.css";
+
+@theme {
+  --color-canvas: #f4efe6;
+  --color-surface: #fffbf5;
+  --color-ink: #1c1915;
+  --color-muted: #5c564c;
+  --color-copper: #b85a2a;
+  --color-pine: #2f5d45;
+  --color-line: #e4d9c8;
+  --font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-sans: "Source Sans 3", "Segoe UI", sans-serif;
+}
+
+html {
+  scroll-behavior: auto;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  line-height: 1.65;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-copper);
+  outline-offset: 3px;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 50;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  padding: 0.5rem 0.75rem;
+}
+
+.skip-link:focus {
+  top: 0.75rem;
+}
+
+.column {
+  box-sizing: border-box;
+  width: min(42rem, 100%);
+  margin-inline: auto;
+  padding-left: 1rem;
+  padding-right: 4.75rem;
+}
+
+@media (min-width: 1280px) {
+  .column {
+    padding-right: 1rem;
+  }
+}
+
+.section {
+  scroll-margin-top: 5.5rem;
+  padding-block: 3.25rem;
+  border-top: 1px solid var(--color-line);
+}
+
+.section h2 {
+  margin: 0 0 1.5rem;
+  font-family: var(--font-serif);
+  font-size: clamp(1.75rem, 2vw, 2.125rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.text-link {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--color-copper);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+
+.text-link:hover {
+  text-decoration-thickness: 2px;
+}
+
+.nav-link {
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.nav-link:hover,
+.nav-link[aria-current="true"] {
+  text-decoration: underline;
+  text-decoration-color: var(--color-copper);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.28em;
+}
+
+.mascot {
+  position: fixed;
+  z-index: 20;
+  right: 0.6rem;
+  top: 50%;
+  width: 40px;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+html[data-menu="open"] .mascot {
+  visibility: hidden;
+}
+
+@media (min-width: 1280px) {
+  .mascot {
+    top: 5.5rem;
+    right: max(1.25rem, calc((100vw - 42rem) / 2 - 6.25rem));
+    width: 76px;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mascot-eyes,
+  .mascot-body,
+  .mascot-arm,
+  .satchel-flap {
+    transition: transform 180ms ease;
+  }
+}
+
+.mouth-smile {
+  opacity: 0;
+}
+
+html[data-section="hero"] .mouth-smile,
+html[data-section="contact"] .mouth-smile {
+  opacity: 1;
+}
+
+html[data-section="hero"] .mouth-neutral,
+html[data-section="contact"] .mouth-neutral {
+  opacity: 0;
+}
+
+html[data-section="about"] .mascot-eyes {
+  transform: translateX(-2px);
+}
+
+html[data-section="projects"] .mascot-eyes {
+  transform: translateY(2.5px);
+}
+
+html[data-section="skills"] .satchel-flap {
+  transform: rotate(-32deg);
+  transform-origin: 58px 64px;
+}
+
+html[data-section="experience"] .mascot-body {
+  transform: rotate(7deg);
+  transform-origin: 40px 78px;
+}
+
+html[data-section="contact"] .mascot-arm {
+  transform: rotate(-24deg);
+  transform-origin: 32px 66px;
+}

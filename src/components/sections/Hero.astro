@@ -1,0 +1,28 @@
+---
+import { profile } from "../../data/profile";
+---
+
+<section id="hero" class="column pt-14 pb-16" data-observe data-pose="hero">
+  <p class="m-0 text-sm font-semibold tracking-wide text-pine">
+    {profile.roleLine}
+  </p>
+  <h1
+    class="m-0 mt-3 font-serif text-[2.75rem] leading-none font-semibold tracking-tight text-ink md:text-6xl"
+  >
+    {profile.name}
+  </h1>
+  <p class="mt-6 mb-0 max-w-prose text-lg leading-relaxed text-muted">
+    {profile.hero}
+  </p>
+  <div class="mt-8 flex flex-wrap gap-x-6 gap-y-3">
+    <a class="text-link" href="#projects">View Projects</a>
+    <a class="text-link" href="#contact">Get in Touch</a>
+    {
+      profile.resumeHref && (
+        <a class="text-link" href={profile.resumeHref}>
+          Resume
+        </a>
+      )
+    }
+  </div>
+</section>

@@ -1,0 +1,20 @@
+---
+import { education } from "../../data/education";
+---
+
+<section id="education" class="section column" data-observe data-pose="contact">
+  <h2>Education</h2>
+  <ul class="m-0 list-none space-y-5 p-0">
+    {
+      education.map((item) => (
+        <li>
+          <h3 class="m-0 text-lg font-semibold">{item.credential}</h3>
+          <p class="m-0">{item.school}</p>
+          <p class="m-0 text-sm text-muted">
+            {item.start} – {item.end}
+          </p>
+        </li>
+      ))
+    }
+  </ul>
+</section>

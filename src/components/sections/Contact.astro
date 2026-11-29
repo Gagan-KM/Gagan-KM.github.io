@@ -1,0 +1,37 @@
+---
+import { profile } from "../../data/profile";
+---
+
+<section id="contact" class="section column" data-observe data-pose="contact">
+  <h2>Contact</h2>
+  <p class="m-0 max-w-prose">{profile.contact}</p>
+  <ul class="mt-5 mb-0 flex list-none flex-wrap gap-x-6 gap-y-3 p-0">
+    {
+      profile.email && (
+        <li>
+          <a class="text-link" href={`mailto:${profile.email}`}>
+            {profile.email}
+          </a>
+        </li>
+      )
+    }
+    {
+      profile.socials.map((social) => (
+        <li>
+          <a class="text-link" href={social.href}>
+            {social.label}
+          </a>
+        </li>
+      ))
+    }
+    {
+      profile.resumeHref && (
+        <li>
+          <a class="text-link" href={profile.resumeHref}>
+            Resume
+          </a>
+        </li>
+      )
+    }
+  </ul>
+</section>

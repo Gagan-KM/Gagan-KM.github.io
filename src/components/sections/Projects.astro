@@ -1,0 +1,33 @@
+---
+import { visibleProjects } from "../../data/projects";
+---
+
+<section id="projects" class="section column" data-observe data-pose="projects">
+  <h2>Selected projects</h2>
+  {
+    visibleProjects.length > 0 && (
+      <ol class="m-0 list-none space-y-8 p-0">
+        {visibleProjects.map((project) => (
+          <li>
+            <h3 class="m-0 font-serif text-2xl font-semibold">
+              {project.title}
+            </h3>
+            <p class="mt-2 mb-0">{project.summary}</p>
+            {project.stack.length > 0 && (
+              <p class="mt-2 mb-0 text-sm text-muted">
+                {project.stack.join(", ")}
+              </p>
+            )}
+            {project.repoUrl && (
+              <p class="mt-2 mb-0">
+                <a class="text-link" href={project.repoUrl}>
+                  Repository
+                </a>
+              </p>
+            )}
+          </li>
+        ))}
+      </ol>
+    )
+  }
+</section>

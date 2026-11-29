@@ -1,0 +1,63 @@
+---
+import { navigation } from "../data/site";
+import { profile } from "../data/profile";
+---
+
+<header class="sticky top-0 z-40 border-b border-line bg-canvas">
+  <div class="column flex items-center justify-between gap-4 py-3">
+    <a class="font-serif text-lg text-ink no-underline" href="#hero"
+      >{profile.name}</a
+    >
+    <nav
+      class="hidden items-center gap-5 text-sm md:flex"
+      aria-label="Sections"
+    >
+      {
+        navigation.map((item) => (
+          <a class="nav-link" href={item.href} data-nav>
+            {item.label}
+          </a>
+        ))
+      }
+      {
+        profile.resumeHref && (
+          <a class="text-link" href={profile.resumeHref}>
+            Resume
+          </a>
+        )
+      }
+    </nav>
+    <button
+      class="border border-line bg-surface px-3 py-2 text-sm text-ink md:hidden"
+      type="button"
+      data-menu-button
+      aria-expanded="false"
+      aria-controls="mobile-menu"
+    >
+      Menu
+    </button>
+  </div>
+  <div
+    id="mobile-menu"
+    data-menu-panel
+    hidden
+    class="border-t border-line md:hidden"
+  >
+    <nav class="column flex flex-col py-2" aria-label="Sections">
+      {
+        navigation.map((item) => (
+          <a class="nav-link py-3 text-base" href={item.href} data-nav>
+            {item.label}
+          </a>
+        ))
+      }
+      {
+        profile.resumeHref && (
+          <a class="text-link py-3" href={profile.resumeHref}>
+            Resume
+          </a>
+        )
+      }
+    </nav>
+  </div>
+</header>

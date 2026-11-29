@@ -1,0 +1,10 @@
+---
+import { profile } from "../../data/profile";
+---
+
+<section id="about" class="section column" data-observe data-pose="about">
+  <h2>About</h2>
+  <div class="space-y-4 text-ink">
+    {profile.about.map((paragraph) => <p class="m-0">{paragraph}</p>)}
+  </div>
+</section>
