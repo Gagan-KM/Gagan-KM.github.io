@@ -12,7 +12,6 @@ export type ExperienceEntry = {
   groups?: readonly ExperienceGroup[];
 };
 
-// Trainee start is stored exactly as supplied ("August 2022025") until it is confirmed.
 export const experience: readonly ExperienceEntry[] = [
   {
     company: "Robosoft Technologies",
@@ -39,7 +38,7 @@ export const experience: readonly ExperienceEntry[] = [
   {
     company: "Robosoft Technologies",
     title: "Data Analyst Trainee",
-    start: "August 2022025",
+    start: "August 2025",
     end: "August 2026",
     groups: [
       {
@@ -84,6 +83,6 @@ export const experience: readonly ExperienceEntry[] = [
     start: "April 2023",
     end: "July 2023",
     summary:
-      "Contributed to the development of an Auto Insurance Fraud Detection project using C# and Machine Learning.",
+      "Contributed to Auto Insurance Fraud Detection using C# and Machine Learning.",
   },
 ];

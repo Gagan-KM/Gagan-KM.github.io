@@ -2,27 +2,31 @@
 import { profile } from "../../data/profile";
 ---
 
-<section id="hero" class="column pt-14 pb-16" data-observe data-pose="hero">
-  <p class="m-0 text-sm font-semibold tracking-wide text-pine">
-    {profile.roleLine}
-  </p>
-  <h1
-    class="m-0 mt-3 font-serif text-[2.75rem] leading-none font-semibold tracking-tight text-ink md:text-6xl"
-  >
-    {profile.name}
-  </h1>
-  <p class="mt-6 mb-0 max-w-prose text-lg leading-relaxed text-muted">
-    {profile.hero}
-  </p>
-  <div class="mt-8 flex flex-wrap gap-x-6 gap-y-3">
-    <a class="text-link" href="#projects">View Projects</a>
-    <a class="text-link" href="#contact">Get in Touch</a>
-    {
-      profile.resumeHref && (
-        <a class="text-link" href={profile.resumeHref}>
-          Resume
-        </a>
-      )
-    }
+<section id="hero" class="hero" data-stop data-pose="stand" data-anchor="0.74">
+  <div class="hero-atmosphere" aria-hidden="true">
+    <div class="moon"></div>
+    <svg class="ridge" viewBox="0 0 640 280" fill="none">
+      <path
+        d="M0 210 C80 190 120 150 190 156 C250 162 280 120 340 108 C410 94 450 140 520 132 C580 126 610 90 640 78 L640 280 L0 280 Z"
+        fill="#171412"></path>
+      <path
+        d="M40 188 H220 M250 150 H360 M400 128 H560"
+        stroke="#D46A32"
+        stroke-width="1"
+        opacity="0.7"></path>
+      <circle cx="220" cy="188" r="2" fill="#D46A32"></circle>
+      <circle cx="360" cy="150" r="2" fill="#D46A32"></circle>
+      <circle cx="560" cy="128" r="2" fill="#D46A32"></circle>
+    </svg>
+  </div>
+  <div class="shell hero-copy">
+    <p class="kicker">{profile.eyebrow}</p>
+    <h1>{profile.name}</h1>
+    <p class="role-line">{profile.roleLine}</p>
+    <p class="hero-lead">{profile.hero}</p>
+    <div class="hero-actions">
+      <a class="btn btn-solid" href="#projects">View Projects</a>
+      <a class="btn btn-ghost" href="#contact">Contact</a>
+    </div>
   </div>
 </section>

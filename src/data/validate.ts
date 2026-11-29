@@ -25,6 +25,10 @@ experience.forEach((role, index) => {
   }
 });
 
+if (projects.length !== 5) {
+  throw new Error(`Expected 5 featured projects, found ${projects.length}.`);
+}
+
 for (const project of projects) {
   const hasSummary = project.summary !== null && project.summary.trim() !== "";
   if (project.summary !== null && !hasSummary) {

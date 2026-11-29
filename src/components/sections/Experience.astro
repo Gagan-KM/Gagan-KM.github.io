@@ -4,39 +4,64 @@ import { experience } from "../../data/experience";
 
 <section
   id="experience"
-  class="section column"
-  data-observe
-  data-pose="experience"
+  class="section"
+  data-stop
+  data-pose="stand"
+  data-anchor="0.28"
 >
-  <h2>Experience</h2>
-  <ol class="m-0 list-none border-l border-pine p-0">
-    {
-      experience.map((role) => (
-        <li class="relative pb-10 pl-6 last:pb-0">
-          <span
-            class="absolute top-2 -left-[5px] size-2 bg-pine"
-            aria-hidden="true"
-          />
-          <h3 class="m-0 font-serif text-2xl leading-tight font-semibold">
-            {role.title}
-          </h3>
-          <p class="m-0 mt-1 text-ink">{role.company}</p>
-          <p class="m-0 text-sm text-muted">
-            {role.start} – {role.end}
-          </p>
-          {role.summary && <p class="mt-3 mb-0">{role.summary}</p>}
-          {role.groups?.map((group) => (
-            <div class="mt-4">
-              <h4 class="m-0 text-sm font-semibold text-pine">{group.label}</h4>
-              <ul class="mt-2 mb-0 list-disc space-y-2 pl-5">
-                {group.items.map((item) => (
-                  <li>{item}</li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </li>
-      ))
-    }
-  </ol>
+  <div class="shell">
+    <p class="kicker">Experience</p>
+    <h2 class="mt-3">Where the work happened</h2>
+    <div class="experience-layout experience" data-experience>
+      <ol class="role-list">
+        {
+          experience.map((role, index) => (
+            <li>
+              <button
+                class="role-button"
+                type="button"
+                data-role={index}
+                aria-expanded={index === 0 ? "true" : "false"}
+                aria-controls={`role-panel-${index}`}
+              >
+                <strong>{role.company}</strong>
+                <span>{role.title}</span>
+                <span>
+                  {role.start} – {role.end}
+                </span>
+              </button>
+            </li>
+          ))
+        }
+      </ol>
+      <div>
+        {
+          experience.map((role, index) => (
+            <article
+              class:list={["role-panel", index === 0 && "is-open"]}
+              id={`role-panel-${index}`}
+              data-panel={index}
+            >
+              <h3>{role.title}</h3>
+              <p class="m-0 mt-1">{role.company}</p>
+              <p class="m-0 text-sm text-muted">
+                {role.start} – {role.end}
+              </p>
+              {role.summary && <p>{role.summary}</p>}
+              {role.groups?.map((group) => (
+                <div>
+                  <h4 class="group-label">{group.label}</h4>
+                  <ul>
+                    {group.items.map((item) => (
+                      <li>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </article>
+          ))
+        }
+      </div>
+    </div>
+  </div>
 </section>

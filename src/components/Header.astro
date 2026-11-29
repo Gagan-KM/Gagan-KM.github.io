@@ -4,14 +4,18 @@ import { profile } from "../data/profile";
 ---
 
 <header class="sticky top-0 z-40 border-b border-line bg-canvas">
-  <div class="column flex items-center justify-between gap-4 py-3">
-    <a class="font-serif text-lg text-ink no-underline" href="#hero"
-      >{profile.name}</a
+  <div class="shell flex items-center justify-between gap-4 py-3">
+    <a
+      class="flex items-center gap-2 font-serif text-ink no-underline"
+      href="#hero"
     >
-    <nav
-      class="hidden items-center gap-5 text-sm md:flex"
-      aria-label="Sections"
-    >
+      <span
+        class="grid size-8 place-items-center border border-line text-sm"
+        aria-hidden="true">G</span
+      >
+      <span class="hidden sm:inline">{profile.name}</span>
+    </a>
+    <nav class="hidden items-center gap-5 xl:flex" aria-label="Sections">
       {
         navigation.map((item) => (
           <a class="nav-link" href={item.href} data-nav>
@@ -19,31 +23,38 @@ import { profile } from "../data/profile";
           </a>
         ))
       }
+    </nav>
+    <div class="flex items-center gap-2">
       {
-        profile.resumeHref && (
-          <a class="text-link" href={profile.resumeHref}>
+        profile.resumeHref ? (
+          <a class="btn btn-ghost" href={profile.resumeHref}>
             Resume
           </a>
+        ) : (
+          <button class="btn btn-ghost" type="button" disabled>
+            Resume
+            <span class="sr-only">not published yet</span>
+          </button>
         )
       }
-    </nav>
-    <button
-      class="border border-line bg-surface px-3 py-2 text-sm text-ink md:hidden"
-      type="button"
-      data-menu-button
-      aria-expanded="false"
-      aria-controls="mobile-menu"
-    >
-      Menu
-    </button>
+      <button
+        class="btn btn-ghost xl:hidden"
+        type="button"
+        data-menu-button
+        aria-expanded="false"
+        aria-controls="mobile-menu"
+      >
+        Menu
+      </button>
+    </div>
   </div>
   <div
     id="mobile-menu"
     data-menu-panel
     hidden
-    class="border-t border-line md:hidden"
+    class="border-t border-line xl:hidden"
   >
-    <nav class="column flex flex-col py-2" aria-label="Sections">
+    <nav class="shell flex flex-col py-2" aria-label="Sections">
       {
         navigation.map((item) => (
           <a class="nav-link py-3 text-base" href={item.href} data-nav>
@@ -51,13 +62,20 @@ import { profile } from "../data/profile";
           </a>
         ))
       }
-      {
-        profile.resumeHref && (
-          <a class="text-link py-3" href={profile.resumeHref}>
-            Resume
-          </a>
-        )
-      }
     </nav>
   </div>
 </header>
+
+<style>
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+</style>

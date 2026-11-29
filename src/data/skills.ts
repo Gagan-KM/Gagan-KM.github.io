@@ -11,7 +11,7 @@ export const skillGroups = [
     ],
   },
   {
-    label: "Cloud and Platforms",
+    label: "Cloud & Platforms",
     items: ["Microsoft Azure", "Azure Databricks", "AWS", "Azure DevOps"],
   },
   {
@@ -19,7 +19,7 @@ export const skillGroups = [
     items: ["PostgreSQL", "SQL Server"],
   },
   {
-    label: "Analytics and Visualization",
+    label: "Analytics",
     items: [
       "Power BI",
       "Microsoft Excel",
@@ -30,7 +30,7 @@ export const skillGroups = [
     ],
   },
   {
-    label: "Development and Systems",
+    label: "Development & Systems",
     items: ["Git", "Linux", "Docker"],
   },
 ] as const;
