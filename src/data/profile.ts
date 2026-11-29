@@ -1,6 +1,6 @@
 export const profile = {
   name: "Gagan K M",
-  eyebrow: "Data analyst · Data engineering",
+  eyebrow: "Data Analyst · Data Engineering Enthusiast",
   roleLine: "Data Engineering · Analytics · Cloud",
   hero: "I build data pipelines, automate reporting workflows, and work across analytics and cloud infrastructure to make data systems more reliable and useful.",
   about: [

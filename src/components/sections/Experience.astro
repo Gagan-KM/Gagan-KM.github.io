@@ -1,67 +1,73 @@
 ---
 import { experience } from "../../data/experience";
+
+const shortDate = (value: string) =>
+  value.replace(/^([A-Za-z]{3})[a-z]*(?= \d)/, "$1");
 ---
 
 <section
   id="experience"
-  class="section"
+  class="section experience-section"
   data-stop
   data-pose="stand"
-  data-anchor="0.28"
+  data-x="0.86"
+  data-y="0.5"
 >
-  <div class="shell">
-    <p class="kicker">Experience</p>
-    <h2 class="mt-3">Where the work happened</h2>
-    <div class="experience-layout experience" data-experience>
-      <ol class="role-list">
-        {
-          experience.map((role, index) => (
-            <li>
-              <button
-                class="role-button"
-                type="button"
-                data-role={index}
-                aria-expanded={index === 0 ? "true" : "false"}
-                aria-controls={`role-panel-${index}`}
-              >
-                <strong>{role.company}</strong>
-                <span>{role.title}</span>
-                <span>
-                  {role.start} – {role.end}
-                </span>
-              </button>
-            </li>
-          ))
-        }
-      </ol>
-      <div>
-        {
-          experience.map((role, index) => (
-            <article
-              class:list={["role-panel", index === 0 && "is-open"]}
-              id={`role-panel-${index}`}
-              data-panel={index}
+  <div class="experience-inner experience" data-experience>
+    <div class="experience-heading">
+      <p class="kicker">03 / Experience</p>
+      <h2>My <br />Journey</h2>
+    </div>
+    <ol class="timeline">
+      {
+        experience.map((role, index) => (
+          <li>
+            <button
+              class="timeline-item"
+              type="button"
+              data-role={index}
+              aria-expanded={index === 0 ? "true" : "false"}
+              aria-controls={`role-panel-${index}`}
             >
+              <span class="timeline-node" aria-hidden="true" />
+              <strong>{role.company}</strong>
+              <span>{role.title}</span>
+              <span class="timeline-dates">
+                {shortDate(role.start)} – {shortDate(role.end)}
+              </span>
+            </button>
+          </li>
+        ))
+      }
+    </ol>
+    <div class="experience-panels">
+      {
+        experience.map((role, index) => (
+          <article
+            class:list={["role-panel", index === 0 && "is-open"]}
+            id={`role-panel-${index}`}
+            data-panel={index}
+          >
+            <header class="role-panel-head">
               <h3>{role.title}</h3>
-              <p class="m-0 mt-1">{role.company}</p>
-              <p class="m-0 text-sm text-muted">
-                {role.start} – {role.end}
+              <p>
+                {role.company} · {shortDate(role.start)} – {shortDate(role.end)}
               </p>
-              {role.summary && <p>{role.summary}</p>}
-              {role.groups?.map((group) => (
-                <div>
-                  <h4 class="group-label">{group.label}</h4>
-                  <ul>
-                    {group.items.map((item) => (
-                      <li>{item}</li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </article>
-          ))
-        }
-      </div>
+            </header>
+            {role.summary && <p class="role-summary">{role.summary}</p>}
+            {role.groups?.map((group) => (
+              <div class="role-group">
+                <h4>{group.label}</h4>
+                <ul>
+                  {group.items.map((item) => (
+                    <li>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </article>
+        ))
+      }
     </div>
   </div>
 </section>

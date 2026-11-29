@@ -1,26 +1,62 @@
 ---
 import { skillGroups } from "../../data/skills";
+
+const displayNames: Record<string, string> = {
+  "Apache Spark": "Spark",
+  "Apache Kafka": "Kafka",
+  "Apache Airflow": "Airflow",
+  "Microsoft Excel": "Excel",
+  "Exploratory Data Analysis": "EDA",
+};
+
+const icons: Record<string, string> = {
+  "Data Engineering":
+    '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+  "Cloud & Platforms":
+    '<path d="M7 18.5h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7 9.6 4.5 4.5 0 0 0 7 18.5Z"/>',
+  Databases:
+    '<ellipse cx="12" cy="5.5" rx="7" ry="2.5"/><path d="M5 5.5v13c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-13"/><path d="M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/>',
+  Analytics: '<path d="M4 20.5h16"/><path d="M7 17V11M12 17V6M17 17v-8"/>',
+  "Development & Systems":
+    '<path d="m8.5 7.5-5 4.5 5 4.5M15.5 7.5l5 4.5-5 4.5M13.5 5l-3 14"/>',
+};
 ---
 
 <section
   id="skills"
-  class="section"
+  class="section skills"
   data-stop
   data-pose="read"
-  data-anchor="0.62"
+  data-x="0.86"
+  data-y="0.6"
 >
-  <div class="shell">
-    <p class="kicker">Skills</p>
-    <h2 class="mt-3">Technical toolkit</h2>
-    <div class="skill-grid">
+  <div class="skills-inner">
+    <div class="skills-heading">
+      <p class="kicker">02 / Skills</p>
+      <h2>Technical <br /><span>toolkit</span></h2>
+    </div>
+    <ul class="skills-cards">
       {
         skillGroups.map((group) => (
-          <div class="skill-group">
+          <li class="skill-card">
+            <svg
+              class="skill-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              set:html={icons[group.label] ?? ""}
+            />
             <h3>{group.label}</h3>
-            <p>{group.items.join(", ")}</p>
-          </div>
+            <p>
+              {group.items.map((item) => displayNames[item] ?? item).join(", ")}
+            </p>
+          </li>
         ))
       }
-    </div>
+    </ul>
   </div>
 </section>

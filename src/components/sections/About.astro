@@ -4,18 +4,41 @@ import { profile } from "../../data/profile";
 
 <section
   id="about"
-  class="section"
+  class="section about"
   data-stop
   data-pose="sit"
-  data-anchor="0.34"
+  data-x="0.86"
+  data-y="0.62"
+  data-traveler="scene"
 >
-  <div class="shell about-grid">
-    <div>
-      <p class="kicker">About</p>
-      <h2 class="mt-3">A little about how I work</h2>
+  <div class="about-scene" aria-hidden="true">
+    <img
+      class="about-landscape"
+      src="/images/about-landscape.jpg"
+      alt=""
+      width="1280"
+      height="720"
+      loading="lazy"
+      decoding="async"
+    />
+    <img
+      class="about-traveler"
+      src="/images/traveler-reading.png"
+      alt=""
+      width="478"
+      height="560"
+      loading="lazy"
+      decoding="async"
+    />
+  </div>
+  <div class="about-inner">
+    <div class="about-heading">
+      <p class="kicker">01 / About</p>
+      <h2>A little about <br />how <span>I work</span></h2>
     </div>
-    <div class="space-y-4">
-      {profile.about.map((paragraph) => <p class="m-0">{paragraph}</p>)}
+    <div class="about-divider" aria-hidden="true"></div>
+    <div class="about-body">
+      {profile.about.map((paragraph) => <p>{paragraph}</p>)}
     </div>
   </div>
 </section>

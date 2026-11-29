@@ -1,8 +1,12 @@
 type Waypoint = {
   pose: string;
   x: number;
-  vy: number;
-  trigger: number;
+  y: number;
+  face: "left" | "right";
+  top: number;
+  bridgeStart: number;
+  bridgeEnd: number;
+  scene: boolean;
 };
 
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -16,36 +20,59 @@ const menuPanel = document.querySelector<HTMLElement>("[data-menu-panel]");
 const experienceRoot = document.querySelector<HTMLElement>("[data-experience]");
 
 let waypoints: Waypoint[] = [];
-let lastY = 0;
 let frame = 0;
 let settleTimer = 0;
 
-const screenY = (vy: number) => {
-  if (!mascot) return 0;
-  const min = 84;
-  const max = Math.max(min, window.innerHeight - mascot.offsetHeight - 12);
-  return min + (max - min) * vy;
+const pointFor = (nx: number, ny: number) => {
+  if (!mascot) return { x: 0, y: 0 };
+  const width = mascot.offsetWidth;
+  const height = mascot.offsetHeight;
+  const shell = document.querySelector<HTMLElement>(".shell");
+  const rect = shell?.getBoundingClientRect();
+  const padLeft = shell ? parseFloat(getComputedStyle(shell).paddingLeft) : 20;
+  const padRight = shell
+    ? parseFloat(getComputedStyle(shell).paddingRight)
+    : 20;
+  const contentLeft = (rect?.left ?? 0) + padLeft;
+  const contentRight = (rect?.right ?? window.innerWidth) - padRight;
+  const mobile = window.innerWidth < 760;
+  const rawX = mobile
+    ? window.innerWidth - width - 12
+    : nx < 0.5
+      ? contentLeft - width - 16
+      : contentRight + 16;
+  const rawY = ny * (window.innerHeight - height);
+  return {
+    x: Math.min(window.innerWidth - width - 8, Math.max(8, rawX)),
+    y: Math.min(window.innerHeight - height - 12, Math.max(84, rawY)),
+  };
 };
 
 const measure = () => {
-  if (!mascot) return;
-  const shell = document.querySelector<HTMLElement>(".shell");
-  const shellRight = shell
-    ? shell.getBoundingClientRect().right
-    : window.innerWidth;
-  const width = mascot.offsetWidth;
-  const maxX = window.innerWidth - width - 8;
-  const minX = Math.max(8, maxX - 18);
-  const baseX = Math.min(maxX, Math.max(minX, shellRight - width - 4));
   const stops = [...document.querySelectorAll<HTMLElement>("[data-stop]")];
-  waypoints = stops.map((stop, index) => {
+  waypoints = stops.map((stop) => {
     const top = stop.getBoundingClientRect().top + window.scrollY;
-    const shift = [0, -6, 8, -4, 10, -2, 6, -8, 0][index] ?? 0;
+    const bridge = stop.previousElementSibling;
+    const hasBridge =
+      bridge instanceof HTMLElement && bridge.hasAttribute("data-bridge");
+    const bridgeStart = hasBridge
+      ? bridge.getBoundingClientRect().top + window.scrollY
+      : top;
+    const bridgeEnd = hasBridge ? bridgeStart + bridge.offsetHeight : top;
     return {
       pose: stop.dataset.pose ?? "stand",
-      x: Math.min(maxX, Math.max(minX, baseX + shift)),
-      vy: Number(stop.dataset.anchor ?? "0.5"),
-      trigger: Math.max(0, top - window.innerHeight * 0.45),
+      x: Number(stop.dataset.x ?? "0.8"),
+      y: Number(stop.dataset.y ?? "0.6"),
+      face:
+        stop.dataset.face === "left" || stop.dataset.face === "right"
+          ? stop.dataset.face
+          : Number(stop.dataset.x ?? "0.8") < 0.5
+            ? "right"
+            : "left",
+      top,
+      bridgeStart,
+      bridgeEnd,
+      scene: stop.dataset.traveler === "scene",
     };
   });
 };
@@ -55,44 +82,66 @@ const place = (
   y: number,
   pose: string,
   moving: boolean,
-  direction: "up" | "down",
+  facing: "left" | "right",
 ) => {
   if (!mascot) return;
   mascot.style.transform = `translate3d(${x}px, ${y}px, 0)`;
   mascot.dataset.moving = moving ? "true" : "false";
-  mascot.dataset.dir = direction;
+  mascot.dataset.facing = facing;
   mascot.dataset.pose = moving ? "stand" : pose;
 };
 
 const update = () => {
   if (!mascot || waypoints.length === 0) return;
   const scrollY = window.scrollY;
+  const height = mascot.offsetHeight;
   let index = 0;
-  for (let i = 0; i < waypoints.length - 1; i += 1) {
-    if (scrollY >= waypoints[i].trigger) index = i;
+  for (let i = 1; i < waypoints.length; i += 1) {
+    if (scrollY >= waypoints[i].bridgeStart - window.innerHeight * 0.2)
+      index = i;
   }
   const current = waypoints[index];
-  const next = waypoints[Math.min(index + 1, waypoints.length - 1)];
-  const span = Math.max(1, next.trigger - current.trigger);
-  const t =
-    reduceMotion.matches || current === next
-      ? scrollY >= next.trigger
-        ? 1
-        : 0
-      : Math.min(1, Math.max(0, (scrollY - current.trigger) / span));
-  const x = current.x + (next.x - current.x) * t;
-  const y = screenY(current.vy + (next.vy - current.vy) * t);
-  const pose = t < 0.62 ? current.pose : next.pose;
-  const delta = y - lastY;
-  const moving = !reduceMotion.matches && Math.abs(delta) > 0.35;
-  place(x, y, pose, moving, delta < 0 ? "up" : "down");
-  lastY = y;
+  const previous = waypoints[Math.max(0, index - 1)];
+  const from = pointFor(previous.x, previous.y);
+  const to = pointFor(current.x, current.y);
+  const span = Math.max(1, current.bridgeEnd - current.bridgeStart);
+  const crossing =
+    !reduceMotion.matches &&
+    current.bridgeEnd > current.bridgeStart &&
+    scrollY >= current.bridgeStart - window.innerHeight * 0.2 &&
+    scrollY <= current.bridgeEnd;
+  const t = crossing
+    ? Math.min(
+        1,
+        Math.max(
+          0,
+          (scrollY - (current.bridgeStart - window.innerHeight * 0.2)) /
+            (span + window.innerHeight * 0.2),
+        ),
+      )
+    : 1;
+  const x = from.x + (to.x - from.x) * t;
+  let y = from.y + (to.y - from.y) * t;
+  if (crossing) {
+    const bridgeTop = current.bridgeStart - scrollY;
+    const ground =
+      bridgeTop + (current.bridgeEnd - current.bridgeStart) - height + 8;
+    y = ground + (to.y - ground) * Math.max(0, (t - 0.75) / 0.25);
+    y = Math.min(
+      window.innerHeight - height - 8,
+      Math.max(window.innerHeight * 0.42, y),
+    );
+  }
+  const moving = crossing && t < 0.98;
+  const facing = moving ? (to.x < from.x ? "left" : "right") : current.face;
+  place(x, y, current.pose, moving, facing);
+  mascot.dataset.hidden = index === 0 || current.scene ? "true" : "false";
   window.clearTimeout(settleTimer);
   if (moving) {
     settleTimer = window.setTimeout(() => {
       if (!mascot) return;
       mascot.dataset.moving = "false";
-      mascot.dataset.pose = pose;
+      mascot.dataset.pose = current.pose;
     }, 90);
   }
 };
@@ -107,7 +156,6 @@ const onScroll = () => {
 
 window.addEventListener("scroll", onScroll, { passive: true });
 window.addEventListener("scrollend", () => {
-  lastY = Number.NaN;
   update();
 });
 window.addEventListener("resize", () => {

@@ -3,19 +3,16 @@ import { navigation } from "../data/site";
 import { profile } from "../data/profile";
 ---
 
-<header class="sticky top-0 z-40 border-b border-line bg-canvas">
+<header class="site-header sticky top-0 z-40 bg-canvas">
   <div class="shell flex items-center justify-between gap-4 py-3">
     <a
-      class="flex items-center gap-2 font-serif text-ink no-underline"
+      class="flex items-center gap-3 font-serif text-ink no-underline"
       href="#hero"
     >
-      <span
-        class="grid size-8 place-items-center border border-line text-sm"
-        aria-hidden="true">G</span
-      >
+      <span class="brand-mark" aria-hidden="true">GK</span>
       <span class="hidden sm:inline">{profile.name}</span>
     </a>
-    <nav class="hidden items-center gap-5 xl:flex" aria-label="Sections">
+    <nav class="nav-desktop items-center gap-8" aria-label="Sections">
       {
         navigation.map((item) => (
           <a class="nav-link" href={item.href} data-nav>
@@ -27,18 +24,36 @@ import { profile } from "../data/profile";
     <div class="flex items-center gap-2">
       {
         profile.resumeHref ? (
-          <a class="btn btn-ghost" href={profile.resumeHref}>
+          <a class="resume-btn" href={profile.resumeHref}>
             Resume
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
           </a>
         ) : (
-          <button class="btn btn-ghost" type="button" disabled>
+          <button class="resume-btn" type="button" disabled>
             Resume
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
             <span class="sr-only">not published yet</span>
           </button>
         )
       }
       <button
-        class="btn btn-ghost xl:hidden"
+        class="btn btn-ghost menu-toggle"
         type="button"
         data-menu-button
         aria-expanded="false"
