@@ -6,11 +6,11 @@ import { profile } from "../data/profile";
 <header class="site-header sticky top-0 z-40 bg-canvas">
   <div class="shell flex items-center justify-between gap-4 py-3">
     <a
-      class="flex items-center gap-3 font-serif text-ink no-underline"
+      class="flex items-center font-serif text-ink no-underline"
       href="#hero"
+      aria-label={profile.name}
     >
       <span class="brand-mark" aria-hidden="true">GK</span>
-      <span class="hidden sm:inline">{profile.name}</span>
     </a>
     <nav class="nav-desktop items-center gap-8" aria-label="Sections">
       {
@@ -56,10 +56,18 @@ import { profile } from "../data/profile";
         class="btn btn-ghost menu-toggle"
         type="button"
         data-menu-button
+        aria-label="Toggle navigation menu"
         aria-expanded="false"
         aria-controls="mobile-menu"
       >
-        Menu
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            d="M4 6h16M4 12h16M4 18h16"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+          />
+        </svg>
       </button>
     </div>
   </div>
@@ -67,7 +75,7 @@ import { profile } from "../data/profile";
     id="mobile-menu"
     data-menu-panel
     hidden
-    class="border-t border-line xl:hidden"
+    class="mobile-menu-panel border-t border-line xl:hidden"
   >
     <nav class="shell flex flex-col py-2" aria-label="Sections">
       {

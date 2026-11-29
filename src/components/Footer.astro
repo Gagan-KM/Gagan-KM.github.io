@@ -2,11 +2,12 @@
 import { profile } from "../data/profile";
 ---
 
-<footer class="border-t border-line">
+<footer class="site-footer border-t border-line">
   <div
-    class="shell flex items-baseline justify-between py-6 text-sm text-muted"
+    class="shell grid grid-cols-3 items-center py-6 text-sm text-muted"
   >
     <p class="m-0">{profile.name}</p>
-    <p class="m-0">2026</p>
+    <span class="brand-mark justify-self-center" aria-hidden="true">GK</span>
+    <p class="m-0 justify-self-end">2026</p>
   </div>
 </footer>

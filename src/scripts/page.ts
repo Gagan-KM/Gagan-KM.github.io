@@ -167,9 +167,9 @@ reduceMotion.addEventListener("change", () => {
   update();
 });
 
-const markNav = (id: string) => {
+const markNav = (id: string | undefined) => {
   for (const link of navLinks) {
-    if (link.getAttribute("href") === `#${id}`)
+    if (id && link.getAttribute("href") === `#${id}`)
       link.setAttribute("aria-current", "true");
     else link.removeAttribute("aria-current");
   }
@@ -180,18 +180,20 @@ const observed = [
 ].filter((section) =>
   navLinks.some((link) => link.getAttribute("href") === `#${section.id}`),
 );
-const observer = new IntersectionObserver(
-  (entries) => {
-    const visible = entries
-      .filter((entry) => entry.isIntersecting)
-      .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-    if (visible?.target instanceof HTMLElement && visible.target.id) {
-      markNav(visible.target.id);
-    }
-  },
-  { rootMargin: "-30% 0px -55% 0px", threshold: [0.15, 0.4] },
-);
-for (const section of observed) observer.observe(section);
+const updateActiveNav = () => {
+  const activationLine = window.innerHeight * 0.4;
+  let activeSection: HTMLElement | undefined;
+  for (const section of observed) {
+    if (section.getBoundingClientRect().top <= activationLine)
+      activeSection = section;
+    else break;
+  }
+  markNav(activeSection?.id);
+};
+
+window.addEventListener("scroll", updateActiveNav, { passive: true });
+window.addEventListener("resize", updateActiveNav);
+updateActiveNav();
 
 const setMenu = (open: boolean) => {
   if (!menuButton || !menuPanel) return;
@@ -244,5 +246,3 @@ if (experienceRoot) {
 
 measure();
 update();
-
-window.addEventListener("pagehide", () => observer.disconnect());
