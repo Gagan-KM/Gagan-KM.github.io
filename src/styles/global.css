@@ -771,6 +771,12 @@ header .shell {
   margin-top: 1rem;
 }
 
+.credential-award + .credential-award {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgb(243 238 230 / 8%);
+}
+
 .credential-col h3 {
   margin: 0;
   color: var(--color-ink);

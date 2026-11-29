@@ -1,7 +1,7 @@
 ---
 import { education } from "../../data/education";
 import { publication } from "../../data/publication";
-import { recognition } from "../../data/recognition";
+import { recognitions } from "../../data/recognition";
 
 const shortDate = (value: string) =>
   value.replace(/^([A-Za-z]{3})[a-z]*(?= \d)/, "$1");
@@ -83,9 +83,17 @@ const shortDate = (value: string) =>
         </svg>
         Recognition
       </h2>
-      <h3>{recognition.title} — {recognition.organization}</h3>
-      <p class="credential-meta">{shortDate(recognition.date)}</p>
-      <p class="credential-desc">{recognition.description}</p>
+      {
+        recognitions.map((item) => (
+          <div class="credential-award">
+            <h3>
+              {item.title} — {item.organization}
+            </h3>
+            <p class="credential-meta">{shortDate(item.date)}</p>
+            <p class="credential-desc">{item.description}</p>
+          </div>
+        ))
+      }
     </div>
     <span class="credentials-path" aria-hidden="true"
       ><i></i><i></i><i></i></span

@@ -1,5 +1,5 @@
 ---
-import { recognition } from "../../data/recognition";
+import { recognitions } from "../../data/recognition";
 ---
 
 <section
@@ -9,12 +9,14 @@ import { recognition } from "../../data/recognition";
   data-pose="contact"
 >
   <h2>Recognition</h2>
-  <article>
-    <h3 class="m-0 font-serif text-2xl font-semibold">{recognition.title}</h3>
-    <p class="mt-2 mb-0">
-      {recognition.organization}
-    </p>
-    <p class="m-0 text-sm text-muted">{recognition.date}</p>
-    <p class="mt-3 mb-0">{recognition.description}</p>
-  </article>
+  {
+    recognitions.map((item) => (
+      <article class="credential-award">
+        <h3 class="m-0 font-serif text-2xl font-semibold">{item.title}</h3>
+        <p class="mt-2 mb-0">{item.organization}</p>
+        <p class="m-0 text-sm text-muted">{item.date}</p>
+        <p class="mt-3 mb-0">{item.description}</p>
+      </article>
+    ))
+  }
 </section>
