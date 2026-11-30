@@ -489,6 +489,19 @@ if (
       conversationHistory.splice(0, conversationHistory.length - 8);
   };
 
+  const rememberResponse = (
+    question: string,
+    answer: string,
+    history: readonly ConversationTurn[],
+  ) => {
+    const updatedHistory = [
+      ...history,
+      { role: "user" as const, content: question },
+      { role: "assistant" as const, content: answer },
+    ].slice(-8);
+    conversationHistory.splice(0, conversationHistory.length, ...updatedHistory);
+  };
+
   const syncComposer = () => {
     input.disabled = busy || !engine;
     sendButton.disabled = busy || !engine || input.value.trim().length === 0;
@@ -720,9 +733,11 @@ if (
     if (!existingArticle) conversationMessages.append(article);
     scrollToLatest();
 
+    const verifiedContext = selectKnowledge(question, historyForContext);
+    let fallbackRenderer: ((source: string) => string) | undefined;
     try {
       const { renderMarkdown } = await import("./chat-markdown");
-      const verifiedContext = selectKnowledge(question, historyForContext);
+      fallbackRenderer = renderMarkdown;
       const stream = await engine.chat.completions.create({
         messages: [
           {
@@ -765,16 +780,7 @@ if (
       setRenderedMarkdown(body, finalAnswer, renderMarkdown);
       article.removeAttribute("aria-busy");
       addTools(article, finalAnswer, question);
-      const updatedHistory = [
-        ...historyForContext,
-        { role: "user" as const, content: question },
-        { role: "assistant" as const, content: finalAnswer },
-      ].slice(-8);
-      conversationHistory.splice(
-        0,
-        conversationHistory.length,
-        ...updatedHistory,
-      );
+      rememberResponse(question, finalAnswer, historyForContext);
       setStatus("Ready · on-device", "ready");
       appRoot.dataset.state = "responding";
       window.clearTimeout(responseResetTimer);
@@ -782,13 +788,20 @@ if (
         if (appRoot.dataset.state === "responding")
           appRoot.dataset.state = "idle";
       }, 1100);
-    } catch {
+    } catch (error) {
+      console.error("Kyōka Suigetsu response generation failed:", error);
       article.removeAttribute("aria-busy");
-      body.textContent =
-        "The response couldn’t be generated. Please try again.";
-      addTools(article, body.textContent, question);
-      setStatus("Response unavailable · try again", "error");
-      appRoot.dataset.state = "error";
+      const fallbackAnswer = formatVerifiedFallback(question, verifiedContext);
+      if (fallbackRenderer) {
+        setRenderedMarkdown(body, fallbackAnswer, fallbackRenderer);
+      } else {
+        body.textContent = fallbackAnswer
+          .replace(/^### /gm, "")
+          .replace(/\*\*/g, "");
+      }
+      addTools(article, fallbackAnswer, question);
+      rememberResponse(question, fallbackAnswer, historyForContext);
+      setStatus("AI unavailable · verified info shown", "ready");
     } finally {
       if (renderFrame) cancelAnimationFrame(renderFrame);
       renderFrame = 0;
