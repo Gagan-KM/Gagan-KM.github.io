@@ -227,8 +227,8 @@
     "collaborationStatement": "The portfolio invites inquiries about interesting things to build.",
     "availability": null
   },
-  "contactEmail": null,
-  "resume": null,
+  "contactEmail": "gagankm72@gmail.com",
+  "resume": "https://drive.google.com/file/d/1TS1C_UwWCyT_j-lot49_5n4RWnnXhOXd/view?usp=drivesdk&usp=embed_facebook",
   "publicContactMethods": [
     {
       "label": "LinkedIn",
@@ -239,6 +239,11 @@
       "label": "GitHub",
       "visibility": "PUBLIC",
       "url": "https://github.com/Gagan-KM"
+    },
+    {
+      "label": "Email",
+      "visibility": "PUBLIC",
+      "url": "mailto:gagankm72@gmail.com"
     }
   ]
 }

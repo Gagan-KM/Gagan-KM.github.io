@@ -10,8 +10,9 @@ export const profile = {
   ],
   contactHeading: "Have something interesting to build?",
   contactLead: "Let's talk.",
-  email: null as string | null,
-  resumeHref: null as string | null,
+  email: "gagankm72@gmail.com",
+  resumeHref:
+    "https://drive.google.com/file/d/1TS1C_UwWCyT_j-lot49_5n4RWnnXhOXd/view?usp=drivesdk&usp=embed_facebook",
   socials: [
     {
       label: "LinkedIn",

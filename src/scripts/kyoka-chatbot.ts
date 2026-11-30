@@ -593,28 +593,34 @@ if (
     body.className = "markdown-body";
     const paragraph = document.createElement("p");
     paragraph.textContent =
-      "You can contact Gagan through these public professional profiles:";
+      "You can contact Gagan through these public professional links:";
     const list = document.createElement("ul");
     const copyLines = [
-      "You can contact Gagan through these public professional profiles:",
+      "You can contact Gagan through these public professional links:",
     ];
 
     for (const method of knowledge.publicContactMethods) {
+      const isEmail = method.url.startsWith("mailto:");
+      const isExternal = method.url.startsWith("https://");
       if (
         method.visibility !== "PUBLIC" ||
-        !method.url.startsWith("https://")
+        (!isEmail && !isExternal)
       ) {
         continue;
       }
       const item = document.createElement("li");
       const link = document.createElement("a");
       link.href = method.url;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
+      if (isExternal) {
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+      }
       link.textContent = method.label;
       item.append(link);
       list.append(item);
-      copyLines.push(`${method.label}: ${method.url}`);
+      copyLines.push(
+        `${method.label}: ${isEmail ? method.url.slice("mailto:".length) : method.url}`,
+      );
     }
 
     body.append(paragraph, list);
