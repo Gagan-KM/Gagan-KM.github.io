@@ -14,15 +14,18 @@ const [firstName, ...restName] = profile.name.split(" ");
   data-face="right"
 >
   <div class="hero-art" aria-hidden="true">
-    <img
-      src="/images/hero-landscape.jpg"
-      alt=""
+    <video
       width="1280"
       height="720"
-      loading="eager"
-      fetchpriority="high"
-      decoding="async"
-    />
+      data-background-video
+      muted
+      loop
+      playsinline
+      preload="none"
+      poster="/images/hero-landscape.jpg"
+    >
+      <source src="/videos/hero-background.mp4" type="video/mp4" />
+    </video>
   </div>
   <div class="hero-inner">
     <div class="hero-copy">

@@ -31,15 +31,20 @@ const links = [
   data-face="left"
   data-traveler="scene"
 >
-  <img
+  <video
     class="contact-scene"
-    src="/images/contact-landscape.jpg"
-    alt=""
+    aria-hidden="true"
     width="1280"
     height="720"
-    loading="lazy"
-    decoding="async"
-  />
+    data-background-video
+    muted
+    loop
+    playsinline
+    preload="none"
+    poster="/images/contact-landscape.jpg"
+  >
+    <source src="/videos/contact-background.mp4" type="video/mp4" />
+  </video>
   <div class="contact-inner">
     <h2 class="contact-heading title-wheel">
       {profile.contactHeading}

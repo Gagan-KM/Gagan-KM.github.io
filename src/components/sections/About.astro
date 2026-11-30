@@ -21,15 +21,19 @@ import { profile } from "../../data/profile";
       loading="lazy"
       decoding="async"
     />
-    <img
+    <video
       class="about-traveler"
-      src="/images/traveler-reading.png"
-      alt=""
-      width="478"
-      height="560"
-      loading="lazy"
-      decoding="async"
-    />
+      width="720"
+      height="656"
+      data-background-video
+      muted
+      loop
+      playsinline
+      preload="none"
+      poster="/videos/about-traveler-poster.png"
+    >
+      <source src="/videos/about-traveler.mp4" type="video/mp4" />
+    </video>
   </div>
   <div class="about-inner">
     <div class="about-heading">
