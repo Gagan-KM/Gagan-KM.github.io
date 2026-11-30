@@ -1,0 +1,244 @@
+{
+  "professionalSummary": "Gagan K M is a data professional focused on data engineering, analytics, and cloud infrastructure. He builds data pipelines, automates reporting workflows, and works to make data systems more reliable and useful.",
+  "professionalProfile": {
+    "fullName": "Gagan K M",
+    "currentDesignation": "Data Analyst Associate at Robosoft Technologies",
+    "headline": "Data Analyst · Data Engineering Enthusiast",
+    "roleLine": "Data Engineering · Analytics · Cloud",
+    "background": [
+      "Gagan builds data pipelines, automates reporting workflows, and works across analytics and cloud infrastructure.",
+      "His work spans data processing, automation, reporting, cloud infrastructure, analytics, and deployment workflows.",
+      "He is interested in making data systems reliable and useful beyond development."
+    ],
+    "interestsAndGoals": [
+      "Data engineering",
+      "Distributed processing",
+      "Cloud platforms",
+      "Building reliable data systems that work beyond development"
+    ]
+  },
+  "experience": [
+    {
+      "company": "Robosoft Technologies",
+      "role": "Data Analyst Associate",
+      "start": "September 2026",
+      "end": "Present",
+      "status": "Current role",
+      "groups": [
+        {
+          "name": "Data Quest",
+          "contributions": [
+            "Automated Databricks reporting workflows, including Chairman Daily Sales reports with reconciliation checks and Birthday SIP campaign data processing through SFTP.",
+            "Managed Azure PostgreSQL Flexible Server and Power BI On-premises Gateway to support secure connectivity and scheduled dashboard refreshes."
+          ]
+        },
+        {
+          "name": "AudienceIQ",
+          "contributions": [
+            "Built Azure DevOps CI/CD pipelines across Dev, UAT, and Production for frontend and backend deployments, including builds, migrations, and Linux service automation.",
+            "Provisioned Azure VM and Blob Storage using Managed Identity, RBAC, and network restrictions for secure application access."
+          ]
+        }
+      ]
+    },
+    {
+      "company": "Robosoft Technologies",
+      "role": "Data Analyst Trainee",
+      "start": "August 2025",
+      "end": "August 2026",
+      "status": "Previous role",
+      "groups": [
+        {
+          "name": "Data Quest",
+          "contributions": [
+            "Implemented a monthly AMFI data pipeline using the Medallion Architecture in Databricks.",
+            "Automated AMC vs Industry insights using Databricks Workflows and email delivery.",
+            "Developed Power BI dashboards for AMC vs Industry comparison, incentive metrics, and RFM analysis.",
+            "Built a metadata-driven pipeline for large data loads with dynamic key resolution, deduplication, validation, and schema evolution.",
+            "Automated daily RM-wise sales reporting and built pipeline monitoring for workflow status, data loads, and Gold-to-PostgreSQL reconciliation."
+          ]
+        },
+        {
+          "name": "Tiedot",
+          "contributions": [
+            "Deployed a full-stack application on AWS EC2.",
+            "Containerized frontend and backend services using Docker and configured NGINX for routing.",
+            "Managed Databricks workspace structure, access control, and resource management."
+          ]
+        }
+      ]
+    },
+    {
+      "company": "Robosoft Technologies",
+      "role": "Data Analyst Intern",
+      "start": "February 2025",
+      "end": "August 2025",
+      "status": "Previous role",
+      "summary": "Worked with real-world datasets, analytics, and data-driven problem solving while developing practical skills in data analysis and engineering."
+    },
+    {
+      "company": "Insights Co.",
+      "role": "Machine Learning Intern",
+      "start": "July 2024",
+      "end": "August 2024",
+      "status": "Previous role",
+      "summary": "Created and implemented machine learning models to extract insights from complex datasets."
+    },
+    {
+      "company": "Torus Solutions",
+      "role": "Project Intern",
+      "start": "April 2023",
+      "end": "July 2023",
+      "status": "Previous role",
+      "summary": "Contributed to Auto Insurance Fraud Detection using C# and Machine Learning."
+    }
+  ],
+  "skills": {
+    "Data Engineering": [
+      "Python",
+      "SQL",
+      "PySpark",
+      "Apache Spark",
+      "Apache Kafka",
+      "Apache Airflow"
+    ],
+    "Cloud and Platforms": [
+      "Microsoft Azure",
+      "Azure Databricks",
+      "AWS",
+      "Azure DevOps"
+    ],
+    "Databases": [
+      "PostgreSQL",
+      "SQL Server"
+    ],
+    "Analytics": [
+      "Power BI",
+      "Microsoft Excel",
+      "Exploratory Data Analysis",
+      "Pandas",
+      "Matplotlib",
+      "Seaborn"
+    ],
+    "Development and Systems": [
+      "Git",
+      "Linux",
+      "Docker"
+    ]
+  },
+  "projects": [
+    {
+      "name": "DataStreamX",
+      "description": "Real-time data streaming and processing pipeline.",
+      "technologies": [
+        "Apache Airflow",
+        "Kafka",
+        "Spark",
+        "PostgreSQL",
+        "Cassandra",
+        "Schema Registry",
+        "Docker"
+      ],
+      "repository": null
+    },
+    {
+      "name": "Financial Sentiment Fusion",
+      "description": "Financial sentiment analysis combining FiQA and Financial PhraseBank datasets to improve sentiment analysis in financial text.",
+      "technologies": [
+        "FiQA",
+        "Financial PhraseBank"
+      ],
+      "repository": null
+    },
+    {
+      "name": "SEEMS",
+      "fullName": "Student Entry and Exit Monitoring System",
+      "description": "Uses face recognition, AI, and webcam-based monitoring to improve student tracking, security, and automated alerts.",
+      "technologies": [
+        "Face recognition",
+        "AI",
+        "Webcam-based monitoring"
+      ],
+      "repository": null
+    },
+    {
+      "name": "Auto Insurance Fraud Detection (GenAI)",
+      "description": "An AI-assisted system for identifying suspicious insurance claims through claim patterns, customer details, and fraud indicators.",
+      "technologies": [
+        "C#",
+        "Machine Learning"
+      ],
+      "repository": null
+    },
+    {
+      "name": "Project Kappa",
+      "description": "Real-time data engineering and sentiment analysis pipeline integrating streaming processing, OpenAI sentiment analysis, and Elasticsearch.",
+      "technologies": [
+        "OpenAI",
+        "Elasticsearch"
+      ],
+      "repository": null
+    }
+  ],
+  "education": [
+    {
+      "school": "St. Aloysius (Deemed to be University)",
+      "qualification": "Master of Science, Big Data Analytics",
+      "start": "August 2023",
+      "end": "June 2025"
+    },
+    {
+      "school": "Mangalore University",
+      "qualification": "Bachelor of Computer Applications",
+      "start": "August 2020",
+      "end": "July 2023"
+    }
+  ],
+  "certifications": [],
+  "professionalAchievements": [
+    {
+      "title": "SPOT Award",
+      "organization": "Robosoft Technologies",
+      "date": "July 2025",
+      "description": "Recognized for stepping in when needed, monitoring data pipeline operations, escalating issues promptly, and maintaining clear communication to help ensure smooth data refreshes across teams."
+    },
+    {
+      "title": "Client Impact Award - Nominee",
+      "organization": "Robosoft Annual Awards",
+      "date": "September 2026",
+      "description": "Nominated among the runners-up for the Client Impact Award at the Robosoft Annual Awards 2026."
+    }
+  ],
+  "publications": [
+    {
+      "title": "Real-Time Student Monitoring System for Entry and Exit Management",
+      "venue": "International Conference on Advance IT Engineering and Management, SACAIM 2024, Volume 3",
+      "date": "December 2024",
+      "description": "Research extending the SEEMS student monitoring system using AI and webcam-based technology to improve student entry and exit monitoring and campus security."
+    }
+  ],
+  "career": {
+    "interests": [
+      "Data engineering",
+      "Distributed processing",
+      "Cloud platforms",
+      "Building reliable data systems that work beyond development"
+    ],
+    "collaborationStatement": "The portfolio invites inquiries about interesting things to build.",
+    "availability": null
+  },
+  "contactEmail": null,
+  "resume": null,
+  "publicContactMethods": [
+    {
+      "label": "LinkedIn",
+      "visibility": "PUBLIC",
+      "url": "https://www.linkedin.com/in/gagan-k-m-a0580b285/"
+    },
+    {
+      "label": "GitHub",
+      "visibility": "PUBLIC",
+      "url": "https://github.com/Gagan-KM"
+    }
+  ]
+}

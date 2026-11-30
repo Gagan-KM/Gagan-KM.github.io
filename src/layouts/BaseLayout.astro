@@ -4,6 +4,7 @@ import { site } from "../data/site";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import Mascot from "../components/Mascot.astro";
+import KyokaChatbot from "../components/KyokaChatbot.astro";
 
 interface Props {
   title?: string;
@@ -54,6 +55,7 @@ const canonical = new URL(Astro.url.pathname, site.url).href;
       <slot />
     </main>
     <Footer />
+    <KyokaChatbot />
     <script>
       import "../scripts/page.ts";
     </script>
