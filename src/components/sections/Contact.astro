@@ -34,8 +34,8 @@ const links = [
   <video
     class="contact-scene"
     aria-hidden="true"
-    width="1280"
-    height="720"
+    width="1920"
+    height="1080"
     data-background-video
     muted
     loop
@@ -43,7 +43,12 @@ const links = [
     preload="none"
     poster="/images/contact-landscape.jpg"
   >
-    <source src="/videos/contact-background.mp4" type="video/mp4" />
+    <source
+      src="/videos/contact-background.mp4"
+      type="video/mp4"
+      media="(max-width: 899px)"
+    />
+    <source src="/videos/contact-background-1080.mp4" type="video/mp4" />
   </video>
   <div class="contact-inner">
     <h2 class="contact-heading title-wheel">

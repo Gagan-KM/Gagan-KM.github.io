@@ -421,7 +421,6 @@ body {
   .hero-art img,
   .hero-art video {
     object-position: 60% 9%;
-    filter: saturate(0.88) brightness(0.9);
   }
 
   .hero-art::after {

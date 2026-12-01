@@ -26,7 +26,7 @@ import ChatOrb from "./ChatOrb.astro";
         aria-live="polite"
       >
         <span class="status-orbit" aria-hidden="true"></span>
-        <span data-status-text>On-device · not loaded</span>
+        <span data-status-text>On-device AI · not loaded</span>
       </div>
       <div class="chat-actions">
         <button
@@ -124,7 +124,10 @@ import ChatOrb from "./ChatOrb.astro";
       <div class="chat-messages" data-chat-messages aria-live="polite"></div>
       <div class="chat-thinking" data-chat-thinking role="status" hidden>
         <ChatOrb size="compact" />
-        <span>Thinking…</span>
+        <span data-thinking-text>Thinking…</span>
+        <span class="thinking-dots" aria-hidden="true"
+          ><i></i><i></i><i></i></span
+        >
       </div>
     </div>
 
@@ -138,8 +141,10 @@ import ChatOrb from "./ChatOrb.astro";
         rows="1"
         maxlength="600"
         placeholder="Ask about Gagan's professional world…"
-        required
-        disabled></textarea>
+        enterkeyhint="send"
+        autocomplete="off"
+        autocapitalize="sentences"
+        required></textarea>
       <button
         class="chat-send"
         data-send-button
@@ -158,7 +163,7 @@ import ChatOrb from "./ChatOrb.astro";
       </button>
     </form>
     <p class="chat-footnote">
-      Private by design · Replies are generated in your browser
+      Private by design · Runs entirely in your browser
     </p>
   </section>
 
@@ -193,7 +198,10 @@ import ChatOrb from "./ChatOrb.astro";
     --chat-raised: #201b17;
     position: fixed;
     right: max(1.25rem, env(safe-area-inset-right));
-    bottom: max(1.25rem, env(safe-area-inset-bottom));
+    bottom: calc(
+      max(1.25rem, env(safe-area-inset-bottom)) +
+        var(--chat-keyboard-inset, 0px)
+    );
     z-index: 80;
     color: var(--chat-ink);
     font-family: var(--font-sans);
@@ -310,8 +318,8 @@ import ChatOrb from "./ChatOrb.astro";
     z-index: 1;
     display: flex;
     width: min(25rem, calc(100vw - 2rem));
-    height: min(36rem, calc(100dvh - 11rem));
-    min-height: min(24rem, calc(100dvh - 11rem));
+    height: min(36rem, calc(var(--chat-visible-height, 100dvh) - 9.5rem));
+    min-height: min(20rem, calc(var(--chat-visible-height, 100dvh) - 9.5rem));
     flex-direction: column;
     overflow: hidden;
     border: 1px solid var(--chat-edge);
@@ -397,11 +405,18 @@ import ChatOrb from "./ChatOrb.astro";
 
   .chat-header-status {
     display: flex;
+    min-width: 0;
+    max-width: 11rem;
     align-items: center;
     gap: 0.38rem;
     color: var(--chat-muted);
     font-size: 0.66rem;
     white-space: nowrap;
+  }
+
+  .chat-header-status [data-status-text] {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .status-orbit {
@@ -483,16 +498,33 @@ import ChatOrb from "./ChatOrb.astro";
   }
 
   .setup-message span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: 1.4;
   }
 
   .setup-message progress {
     width: 4.5rem;
     height: 0.32rem;
     flex: 0 0 auto;
+    overflow: hidden;
+    border: 0;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 10%);
     accent-color: var(--chat-copper);
+    appearance: none;
+  }
+
+  .setup-message progress::-webkit-progress-bar {
+    background: rgb(255 255 255 / 10%);
+  }
+
+  .setup-message progress::-webkit-progress-value {
+    border-radius: 999px;
+    background: var(--chat-copper);
+  }
+
+  .setup-message progress::-moz-progress-bar {
+    border-radius: 999px;
+    background: var(--chat-copper);
   }
 
   .setup-retry {
@@ -620,6 +652,15 @@ import ChatOrb from "./ChatOrb.astro";
 
   .chat-messages :global(.assistant-message[aria-busy="true"]) {
     min-height: 0.5rem;
+  }
+
+  .chat-messages
+    :global(
+      .assistant-message[aria-busy="true"]:has(
+          > .markdown-body:only-child:empty
+        )
+    ) {
+    display: none;
   }
 
   .chat-messages :global(.markdown-body) {
@@ -840,6 +881,108 @@ import ChatOrb from "./ChatOrb.astro";
     display: none;
   }
 
+  .thinking-dots {
+    display: inline-flex;
+    gap: 0.2rem;
+  }
+
+  .thinking-dots i {
+    width: 0.3rem;
+    height: 0.3rem;
+    border-radius: 50%;
+    background: #d98a58;
+    animation: thinking-dot 1.2s ease-in-out infinite;
+  }
+
+  .thinking-dots i:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+
+  .thinking-dots i:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+
+  @keyframes thinking-dot {
+    0%,
+    80%,
+    100% {
+      opacity: 0.25;
+      transform: translateY(0);
+    }
+
+    40% {
+      opacity: 1;
+      transform: translateY(-0.15rem);
+    }
+  }
+
+  .chat-messages :global(.message-source) {
+    margin: 0 0 0.45rem;
+    color: #b59a86;
+    font-size: 0.68rem;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  .chat-messages :global(.error-message) {
+    border-color: rgb(215 121 101 / 32%);
+    background: rgb(120 44 30 / 18%);
+  }
+
+  .chat-messages :global(.error-title) {
+    margin: 0;
+    color: #f4cdbf;
+    font-weight: 600;
+  }
+
+  .chat-messages :global(.error-detail) {
+    margin: 0.25rem 0 0;
+    color: #d8c3b7;
+    font-size: 0.82rem;
+  }
+
+  .chat-messages :global(.error-actions) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: 0.7rem;
+  }
+
+  .chat-messages :global(.error-actions button) {
+    min-height: 2.25rem;
+    padding: 0.4rem 0.8rem;
+    border: 1px solid rgb(238 187 143 / 22%);
+    border-radius: 999px;
+    background: transparent;
+    color: #ecd5c4;
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.78rem;
+  }
+
+  .chat-messages :global(.error-actions .error-retry) {
+    border-color: transparent;
+    background: linear-gradient(145deg, #d8733d, #a94d29);
+    color: #fff3e8;
+  }
+
+  .chat-messages :global(.error-actions button:disabled),
+  .suggestion-list button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  .chat-messages :global(.error-actions button:focus-visible) {
+    outline: 2px solid #eea273;
+    outline-offset: 3px;
+  }
+
+  :global(html.kyoka-sheet-open),
+  :global(html.kyoka-sheet-open body) {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
   .chat-composer {
     display: flex;
     flex: 0 0 auto;
@@ -977,15 +1120,110 @@ import ChatOrb from "./ChatOrb.astro";
     animation-duration: 3.2s;
   }
 
-  @media (max-width: 560px) {
+  @media (pointer: coarse) {
+    .chat-icon-button {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+
+    .chat-send {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+
+    .setup-retry {
+      min-height: 2.75rem;
+      padding-inline: 0.4rem;
+    }
+
+    .suggestion-list button {
+      min-height: 2.75rem;
+      padding: 0.58rem 0.75rem;
+    }
+
+    .chat-messages :global(.message-tools button),
+    .chat-messages :global(.error-actions button) {
+      min-height: 2.75rem;
+      padding-inline: 0.65rem;
+    }
+
+    .chat-messages :global(.message-tools) {
+      opacity: 1;
+    }
+  }
+
+  @media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
     .kyoka-chat {
-      --chat-launcher-clearance: calc(
-        5rem + 1.4rem + max(0.75rem, env(safe-area-inset-bottom))
-      );
       right: max(0.7rem, env(safe-area-inset-right));
       bottom: max(0.7rem, env(safe-area-inset-bottom));
     }
 
+    .kyoka-chat.is-chat-open .chat-launcher {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .chat-panel,
+    .chat-panel.is-minimized {
+      position: fixed;
+      top: var(--chat-viewport-offset-top, 0px);
+      right: 0;
+      bottom: auto;
+      left: 0;
+      width: 100%;
+      max-width: none;
+      height: var(--chat-visible-height, 100dvh);
+      min-height: 0;
+      margin: 0;
+      padding-top: env(safe-area-inset-top);
+      padding-right: env(safe-area-inset-right);
+      padding-left: env(safe-area-inset-left);
+      border: 0;
+      border-radius: 0;
+      transform: translateY(1.25rem);
+      transform-origin: bottom center;
+    }
+
+    .chat-panel.is-open {
+      transform: translateY(0);
+    }
+
+    .chat-panel.is-minimized {
+      top: auto;
+      bottom: var(--chat-keyboard-inset, 0px);
+      height: auto;
+      padding-top: 0;
+      padding-bottom: env(safe-area-inset-bottom);
+      border-top: 1px solid var(--chat-edge);
+      border-radius: 1rem 1rem 0 0;
+    }
+
+    .chat-composer {
+      margin-inline: 0.75rem;
+    }
+
+    .chat-composer textarea {
+      font-size: 1rem;
+    }
+
+    .chat-footnote {
+      padding-bottom: max(0.6rem, env(safe-area-inset-bottom));
+    }
+
+    .chat-messages :global(.chat-message) {
+      font-size: 0.94rem;
+    }
+
+    .chat-messages :global(.user-message) {
+      max-width: 86%;
+    }
+
+    .chat-messages :global(.assistant-message) {
+      max-width: 100%;
+    }
+  }
+
+  @media (max-width: 560px) {
     .chat-launcher {
       width: 5rem;
       height: 5rem;
@@ -1001,45 +1239,6 @@ import ChatOrb from "./ChatOrb.astro";
 
     .chat-greeting::after {
       bottom: 1.7rem;
-    }
-
-    .chat-panel {
-      position: fixed;
-      left: max(0.75rem, env(safe-area-inset-left));
-      right: max(0.75rem, env(safe-area-inset-right));
-      bottom: calc(
-        100dvh - var(--chat-visible-height, 100dvh) -
-          var(--chat-viewport-offset-top, 0px) + var(--chat-launcher-clearance)
-      );
-      width: auto;
-      max-width: 22rem;
-      margin-left: auto;
-      height: min(
-        34rem,
-        calc(
-          var(--chat-visible-height, 100dvh) - 7rem -
-            var(--chat-launcher-clearance)
-        )
-      );
-      min-height: min(
-        17rem,
-        calc(
-          var(--chat-visible-height, 100dvh) - 8rem -
-            var(--chat-launcher-clearance)
-        )
-      );
-      border-radius: 1rem;
-      transform-origin: bottom center;
-    }
-
-    .chat-panel.is-minimized {
-      position: fixed;
-      left: max(0.75rem, env(safe-area-inset-left));
-      right: max(0.75rem, env(safe-area-inset-right));
-      bottom: calc(5rem + 1.4rem + max(0.7rem, env(safe-area-inset-bottom)));
-      width: auto;
-      max-width: 22rem;
-      margin-left: auto;
     }
 
     .chat-header {
@@ -1058,21 +1257,6 @@ import ChatOrb from "./ChatOrb.astro";
 
     .chat-header-status {
       font-size: 0.61rem;
-    }
-
-    .chat-icon-button {
-      width: 2.5rem;
-      height: 2.5rem;
-    }
-
-    .chat-send {
-      width: 2.75rem;
-      height: 2.75rem;
-    }
-
-    .suggestion-list button {
-      min-height: 2.75rem;
-      padding: 0.58rem 0.75rem;
     }
 
     .welcome-screen {
@@ -1097,6 +1281,11 @@ import ChatOrb from "./ChatOrb.astro";
 
     .chat-greeting {
       transition: none;
+    }
+
+    .thinking-dots i {
+      animation: none;
+      opacity: 0.7;
     }
   }
 </style>

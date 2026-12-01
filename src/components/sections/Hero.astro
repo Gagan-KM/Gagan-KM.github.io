@@ -15,16 +15,21 @@ const [firstName, ...restName] = profile.name.split(" ");
 >
   <div class="hero-art" aria-hidden="true">
     <video
-      width="1280"
-      height="720"
+      width="1920"
+      height="1080"
       data-background-video
       muted
       loop
       playsinline
-      preload="none"
+      preload="auto"
       poster="/images/hero-landscape.jpg"
     >
-      <source src="/videos/hero-background.mp4" type="video/mp4" />
+      <source
+        src="/videos/hero-background.mp4"
+        type="video/mp4"
+        media="(max-width: 899px)"
+      />
+      <source src="/videos/hero-background-1080.mp4" type="video/mp4" />
     </video>
   </div>
   <div class="hero-inner">

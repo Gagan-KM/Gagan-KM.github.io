@@ -1,3 +1,5 @@
+import { superviseBackgroundVideos } from "./background-video";
+
 type Waypoint = {
   pose: string;
   x: number;
@@ -25,21 +27,6 @@ const experienceRoot = document.querySelector<HTMLElement>("[data-experience]");
 let waypoints: Waypoint[] = [];
 let frame = 0;
 let settleTimer = 0;
-
-const syncBackgroundVideos = () => {
-  for (const video of backgroundVideos) {
-    if (reduceMotion.matches) {
-      video.pause();
-    } else if (video.paused) {
-      void video.play().catch((error: unknown) => {
-        console.warn(
-          "Background video playback failed; showing its poster.",
-          error,
-        );
-      });
-    }
-  }
-};
 
 const pointFor = (nx: number, ny: number) => {
   if (!mascot) return { x: 0, y: 0 };
@@ -181,7 +168,6 @@ window.addEventListener("resize", () => {
   update();
 });
 reduceMotion.addEventListener("change", () => {
-  syncBackgroundVideos();
   measure();
   update();
 });
@@ -265,4 +251,4 @@ if (experienceRoot) {
 
 measure();
 update();
-syncBackgroundVideos();
+superviseBackgroundVideos(backgroundVideos, reduceMotion);

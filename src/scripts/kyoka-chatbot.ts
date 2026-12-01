@@ -61,7 +61,15 @@ const PRIVATE_REPLY =
   "I can’t help disclose private or sensitive information. I can share Gagan’s public professional details and contact links instead.";
 const MISSING_REPLY =
   "I don't have verified information about that. Please contact Gagan directly for clarification.";
-const MODEL_ID = "Qwen2.5-0.5B-Instruct-q4f16_1-MLC";
+const MODEL_IDS = {
+  f16: "Qwen2.5-0.5B-Instruct-q4f16_1-MLC",
+  f32: "Qwen2.5-0.5B-Instruct-q4f32_1-MLC",
+} as const;
+const FIRST_TOKEN_TIMEOUT_MS = 45_000;
+const IDLE_TOKEN_TIMEOUT_MS = 20_000;
+const TOTAL_RESPONSE_TIMEOUT_MS = 120_000;
+const MODEL_LOAD_STALL_MS = 90_000;
+const VERIFIED_LABEL = "Verified portfolio data · not AI-generated";
 
 const root = document.querySelector<HTMLElement>("[data-chatbot]");
 const panel = root?.querySelector<HTMLElement>("[data-chat-panel]");
@@ -85,6 +93,7 @@ const welcome = root?.querySelector<HTMLElement>("[data-chat-welcome]");
 const messages = root?.querySelector<HTMLElement>("[data-chat-messages]");
 const suggestions = root?.querySelector<HTMLElement>("[data-chat-suggestions]");
 const thinking = root?.querySelector<HTMLElement>("[data-chat-thinking]");
+const thinkingText = root?.querySelector<HTMLElement>("[data-thinking-text]");
 const scrollArea = root?.querySelector<HTMLElement>("[data-chat-scroll-area]");
 const form = root?.querySelector<HTMLFormElement>("[data-chat-form]");
 const input = root?.querySelector<HTMLTextAreaElement>("[data-chat-input]");
@@ -107,12 +116,23 @@ if (
   messages &&
   suggestions &&
   thinking &&
+  thinkingText &&
   scrollArea &&
   form &&
   input &&
   sendButton
 ) {
-  type Engine = import("@mlc-ai/web-llm").MLCEngine;
+  type Engine = import("@mlc-ai/web-llm").MLCEngineInterface;
+  type FailureKind =
+    | "offline"
+    | "network"
+    | "unsupported"
+    | "memory"
+    | "storage"
+    | "engine"
+    | "timeout"
+    | "unreliable"
+    | "unknown";
   type ConversationTurn = {
     role: "user" | "assistant";
     content: string;
@@ -248,8 +268,138 @@ if (
     ["career", "background", "profile", "summary", "introduction"],
     ["current", "present", "role", "position", "designation"],
   ];
+  class ChatFailure extends Error {
+    constructor(
+      readonly kind: FailureKind,
+      detail?: string,
+    ) {
+      super(detail ?? kind);
+    }
+  }
+
+  const failureCopy: Record<
+    FailureKind,
+    { title: string; detail: string; status: string }
+  > = {
+    offline: {
+      title: "You're offline",
+      detail:
+        "The on-device AI model needs an internet connection to download the first time. Reconnect and Kyōka will try again automatically.",
+      status: "Offline",
+    },
+    network: {
+      title: "The AI model couldn't download",
+      detail:
+        "The connection was interrupted while the model was loading. Check your connection and try again.",
+      status: "Download interrupted",
+    },
+    unsupported: {
+      title: "On-device AI isn't supported here",
+      detail:
+        "This browser or GPU can't run the on-device model. Verified portfolio facts are still available.",
+      status: "AI unsupported",
+    },
+    memory: {
+      title: "Not enough GPU memory",
+      detail:
+        "The device ran out of graphics memory while running the AI model. Close other tabs and try again.",
+      status: "AI out of memory",
+    },
+    storage: {
+      title: "Not enough storage for the AI model",
+      detail:
+        "The browser couldn't save the model files. Free up some storage, or leave private browsing, and try again.",
+      status: "Storage full",
+    },
+    engine: {
+      title: "The on-device AI stopped unexpectedly",
+      detail:
+        "The AI engine was interrupted before it could reply. Try again to restart it.",
+      status: "AI stopped",
+    },
+    timeout: {
+      title: "The reply took too long",
+      detail:
+        "Generation stalled, so it was stopped instead of leaving the chat waiting. Try again, or ask a shorter question.",
+      status: "Reply timed out",
+    },
+    unreliable: {
+      title: "Kyōka couldn't produce a reliable answer",
+      detail:
+        "The model's reply was empty or off-topic, so it wasn't shown. Try again, or view the verified facts instead.",
+      status: "No reliable reply",
+    },
+    unknown: {
+      title: "Something went wrong",
+      detail: "The reply couldn't be generated. Please try again.",
+      status: "Reply failed",
+    },
+  };
+
+  const toFailure = (error: unknown): ChatFailure => {
+    if (error instanceof ChatFailure) return error;
+    if (!navigator.onLine) return new ChatFailure("offline");
+    const message =
+      error instanceof Error ? `${error.name} ${error.message}` : String(error);
+    if (
+      /out of memory|\boom\b|allocation|exceed.*(?:memory|limit)/i.test(message)
+    )
+      return new ChatFailure("memory", message);
+    if (/quota|storage/i.test(message))
+      return new ChatFailure("storage", message);
+    if (/device.*lost|destroyed|disposed|terminated|worker/i.test(message))
+      return new ChatFailure("engine", message);
+    if (
+      /webgpu|adapter|shader-f16|feature.*not|not supported|unsupported/i.test(
+        message,
+      )
+    )
+      return new ChatFailure("unsupported", message);
+    if (/fetch|network|load failed|connection|net::|err_/i.test(message))
+      return new ChatFailure("network", message);
+    return new ChatFailure("unknown", message);
+  };
+
+  const withTimeout = <T>(
+    promise: Promise<T>,
+    milliseconds: number,
+  ): Promise<T> => {
+    let timer = 0;
+    return Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = window.setTimeout(
+          () => reject(new ChatFailure("timeout")),
+          Math.max(0, milliseconds),
+        );
+      }),
+    ]).finally(() => window.clearTimeout(timer));
+  };
+
+  const textFromChunk = (chunk: unknown) => {
+    if (!chunk || typeof chunk !== "object") return "";
+    const choices = (chunk as { choices?: unknown }).choices;
+    if (!Array.isArray(choices) || choices.length === 0) return "";
+    const delta = (choices[0] as { delta?: { content?: unknown } } | null)
+      ?.delta;
+    return typeof delta?.content === "string" ? delta.content : "";
+  };
+
+  const coarsePointer = window.matchMedia("(pointer: coarse)");
+  const sheetLayout = window.matchMedia(
+    "(max-width: 640px), (max-height: 500px) and (pointer: coarse)",
+  );
+
+  let aiSupport: "unknown" | "supported" | "unsupported" = "unknown";
+  let unsupportedReason = "";
+  let aiAllowed = false;
+  let modelId: string = MODEL_IDS.f16;
+  let capabilityCheck: Promise<void> | null = null;
   let engine: Engine | null = null;
-  let initialization: Promise<void> | null = null;
+  let worker: Worker | null = null;
+  let initialization: Promise<boolean> | null = null;
+  let lastInitFailure: ChatFailure | null = null;
+  let retryWhenOnline: (() => void) | null = null;
   let busy = false;
   let closeTimer = 0;
   let responseResetTimer = 0;
@@ -499,14 +649,49 @@ if (
       { role: "user" as const, content: question },
       { role: "assistant" as const, content: answer },
     ].slice(-8);
-    conversationHistory.splice(0, conversationHistory.length, ...updatedHistory);
+    conversationHistory.splice(
+      0,
+      conversationHistory.length,
+      ...updatedHistory,
+    );
   };
 
+  const suggestionButtons = [
+    ...suggestions.querySelectorAll<HTMLButtonElement>("[data-suggestion]"),
+  ];
+
   const syncComposer = () => {
-    input.disabled = busy || !engine;
-    sendButton.disabled = busy || !engine || input.value.trim().length === 0;
+    input.disabled = false;
+    sendButton.disabled = busy || input.value.trim().length === 0;
     clearButton.disabled = busy;
+    suggestionButtons.forEach((button) => (button.disabled = busy));
+    conversationMessages
+      .querySelectorAll<HTMLButtonElement>("[data-requires-idle]")
+      .forEach((button) => (button.disabled = busy));
     appRoot.setAttribute("aria-busy", String(busy));
+  };
+
+  const usesAi = () => aiSupport === "supported" && aiAllowed;
+
+  const idleStatus = () => {
+    if (engine) {
+      setStatus(
+        navigator.onLine ? "Ready · on-device AI" : "Offline · AI still ready",
+        "ready",
+      );
+    } else if (initialization) {
+      setStatus("Preparing on-device AI…", "loading");
+    } else if (aiSupport === "unsupported") {
+      setStatus("Verified answers", "ready");
+    } else if (!navigator.onLine) {
+      setStatus("Offline", "error");
+    } else if (lastInitFailure) {
+      setStatus(failureCopy[lastInitFailure.kind].status, "error");
+    } else if (aiSupport === "supported" && !aiAllowed) {
+      setStatus("Verified answers", "ready");
+    } else {
+      setStatus("On-device AI · not loaded", "idle");
+    }
   };
 
   const makeMessage = (sender: "user" | "assistant") => {
@@ -541,7 +726,7 @@ if (
         await navigator.clipboard.writeText(answer);
         setStatus("Reply copied", "ready");
         window.setTimeout(() => {
-          if (engine) setStatus("Ready · on-device", "ready");
+          if (!busy) idleStatus();
         }, 1400);
       } catch {
         setStatus("Copy is unavailable in this browser", "error");
@@ -554,6 +739,7 @@ if (
       regenerateButton.type = "button";
       regenerateButton.setAttribute("aria-label", "Regenerate response");
       regenerateButton.title = "Regenerate response";
+      regenerateButton.dataset.requiresIdle = "";
       regenerateButton.innerHTML =
         '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.7 9a7 7 0 0 1 11.6-2L20 12M4 12l2.7 5a7 7 0 0 0 11.6-2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Regenerate</span>';
       regenerateButton.addEventListener("click", () => {
@@ -567,7 +753,7 @@ if (
           lastAnswer?.role === "assistant"
             ? conversationHistory.slice(0, -2)
             : [...conversationHistory];
-        void generateResponse(question, article, history);
+        void askAi(question, article, history);
       });
       tools.append(regenerateButton);
     }
@@ -602,10 +788,7 @@ if (
     for (const method of knowledge.publicContactMethods) {
       const isEmail = method.url.startsWith("mailto:");
       const isExternal = method.url.startsWith("https://");
-      if (
-        method.visibility !== "PUBLIC" ||
-        (!isEmail && !isExternal)
-      ) {
+      if (method.visibility !== "PUBLIC" || (!isEmail && !isExternal)) {
         continue;
       }
       const item = document.createElement("li");
@@ -716,158 +899,489 @@ if (
     scrollToLatest();
   };
 
-  async function generateResponse(
-    question: string,
-    existingArticle?: HTMLElement,
-    history: readonly ConversationTurn[] = conversationHistory,
-  ) {
-    if (!engine || busy) return;
-    busy = true;
-    const historyForContext = [...history];
-    setStatus("Thinking…", "loading");
-    thinkingIndicator.hidden = false;
-    syncComposer();
+  const escapeHtml = (text: string) =>
+    text.replace(
+      /[&<>"']/g,
+      (character) =>
+        ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        })[character] ?? character,
+    );
 
+  const plainTextRenderer = (source: string) =>
+    source
+      .split(/\n{2,}/)
+      .map(
+        (paragraph) =>
+          `<p>${escapeHtml(paragraph.replace(/^#+\s*/gm, "").replace(/\*\*/g, "")).replace(/\n/g, "<br>")}</p>`,
+      )
+      .join("");
+
+  let markdownRenderer: Promise<(source: string) => string> | null = null;
+  const loadRenderer = () => {
+    markdownRenderer ??= import("./chat-markdown")
+      .then((module) => module.renderMarkdown)
+      .catch((error: unknown) => {
+        console.warn("Markdown renderer unavailable; using plain text.", error);
+        markdownRenderer = null;
+        return plainTextRenderer;
+      });
+    return markdownRenderer;
+  };
+
+  const settleResponding = () => {
+    appRoot.dataset.state = "responding";
+    window.clearTimeout(responseResetTimer);
+    responseResetTimer = window.setTimeout(() => {
+      if (appRoot.dataset.state === "responding")
+        appRoot.dataset.state = "idle";
+    }, 1100);
+  };
+
+  const prepareAssistantArticle = (existingArticle?: HTMLElement) => {
     const article = existingArticle ?? makeMessage("assistant");
-    const body =
-      article.querySelector<HTMLElement>(".markdown-body") ??
-      document.createElement("div");
-    body.className = "markdown-body";
-    body.replaceChildren();
+    article.className = "chat-message assistant-message";
+    article.removeAttribute("role");
     article.setAttribute("aria-busy", "true");
+    const body = document.createElement("div");
+    body.className = "markdown-body";
     article.replaceChildren(body);
     if (!existingArticle) conversationMessages.append(article);
     scrollToLatest();
+    return { article, body };
+  };
 
-    const verifiedContext = selectKnowledge(question, historyForContext);
-    let fallbackRenderer: ((source: string) => string) | undefined;
-    try {
-      const { renderMarkdown } = await import("./chat-markdown");
-      fallbackRenderer = renderMarkdown;
-      const stream = await engine.chat.completions.create({
+  const renderVerifiedAnswer = async (
+    question: string,
+    history: readonly ConversationTurn[],
+    existingArticle?: HTMLElement,
+  ) => {
+    const { article, body } = prepareAssistantArticle(existingArticle);
+    const answer = formatVerifiedFallback(
+      question,
+      selectKnowledge(question, history),
+    );
+    const label = document.createElement("p");
+    label.className = "message-source";
+    label.textContent = VERIFIED_LABEL;
+    article.prepend(label);
+    setRenderedMarkdown(body, answer, await loadRenderer());
+    article.removeAttribute("aria-busy");
+    addTools(article, answer);
+    rememberResponse(question, answer, history);
+    scrollToLatest();
+  };
+
+  const showFailure = (
+    article: HTMLElement,
+    failure: ChatFailure,
+    question: string,
+    history: readonly ConversationTurn[],
+  ) => {
+    const copy = failureCopy[failure.kind];
+    article.className = "chat-message assistant-message error-message";
+    article.removeAttribute("aria-busy");
+    article.setAttribute("role", "alert");
+
+    const title = document.createElement("p");
+    title.className = "error-title";
+    title.textContent = copy.title;
+    const detail = document.createElement("p");
+    detail.className = "error-detail";
+    detail.textContent = copy.detail;
+
+    const actions = document.createElement("div");
+    actions.className = "error-actions";
+    if (failure.kind !== "unsupported") {
+      const retry = document.createElement("button");
+      retry.type = "button";
+      retry.className = "error-retry";
+      retry.dataset.requiresIdle = "";
+      retry.textContent = "Try again";
+      retry.addEventListener("click", () => {
+        if (busy) return;
+        retryWhenOnline = null;
+        void askAi(question, article, history);
+      });
+      actions.append(retry);
+    }
+    const verified = document.createElement("button");
+    verified.type = "button";
+    verified.className = "error-verified";
+    verified.dataset.requiresIdle = "";
+    verified.textContent = "Show verified facts";
+    verified.addEventListener("click", () => {
+      if (busy) return;
+      retryWhenOnline = null;
+      void renderVerifiedAnswer(question, history, article);
+    });
+    actions.append(verified);
+
+    article.replaceChildren(title, detail, actions);
+    retryWhenOnline =
+      failure.kind === "offline" || failure.kind === "network"
+        ? () => void askAi(question, article, history)
+        : null;
+    scrollToLatest();
+  };
+
+  const streamAnswer = async (
+    activeEngine: Engine,
+    question: string,
+    history: readonly ConversationTurn[],
+    body: HTMLElement,
+    render: (source: string) => string,
+    temperature: number,
+  ) => {
+    const startedAt = performance.now();
+    const remaining = () =>
+      TOTAL_RESPONSE_TIMEOUT_MS - (performance.now() - startedAt);
+    const stream = await withTimeout(
+      activeEngine.chat.completions.create({
         messages: [
           {
             role: "system",
-            content: `${SYSTEM_PROMPT}\n\nVerified portfolio excerpts (the only source of facts for this response):\n${JSON.stringify(verifiedContext)}`,
+            content: `${SYSTEM_PROMPT}\n\nVerified portfolio excerpts (the only source of facts for this response):\n${JSON.stringify(selectKnowledge(question, history))}`,
           },
-          ...historyForContext.slice(-8),
+          ...history.slice(-8),
           { role: "user", content: question },
         ],
-        temperature: 0.2,
+        temperature,
         max_tokens: 512,
         stream: true,
-      });
+      }),
+      FIRST_TOKEN_TIMEOUT_MS,
+    );
+    if (!stream || typeof stream[Symbol.asyncIterator] !== "function") {
+      throw new ChatFailure("unreliable", "malformed stream");
+    }
 
-      let answer = "";
-      const renderLatest = () => {
-        renderFrame = 0;
-        if (isUnusableResponse(answer, question)) {
-          body.replaceChildren();
-        } else {
-          setRenderedMarkdown(body, answer, renderMarkdown);
-        }
-      };
+    const iterator = stream[Symbol.asyncIterator]();
+    let answer = "";
+    const renderLatest = () => {
+      renderFrame = 0;
+      if (isUnusableResponse(answer, question)) {
+        body.replaceChildren();
+      } else {
+        setRenderedMarkdown(body, answer, render);
+      }
+    };
 
-      for await (const chunk of stream) {
-        const content = chunk.choices[0]?.delta.content;
-        if (typeof content !== "string" || content.length === 0) continue;
+    try {
+      for (;;) {
+        const wait = Math.min(
+          answer ? IDLE_TOKEN_TIMEOUT_MS : FIRST_TOKEN_TIMEOUT_MS,
+          remaining(),
+        );
+        if (wait <= 0) throw new ChatFailure("timeout");
+        const result = await withTimeout(iterator.next(), wait);
+        if (result.done) break;
+        const content = textFromChunk(result.value);
+        if (!content) continue;
         answer += content;
         if (!renderFrame) renderFrame = requestAnimationFrame(renderLatest);
       }
-
-      if (renderFrame) {
-        cancelAnimationFrame(renderFrame);
-        renderFrame = 0;
-      }
-      if (!answer.trim()) throw new Error("empty response");
-      const finalAnswer = isUnusableResponse(answer, question)
-        ? formatVerifiedFallback(question, verifiedContext)
-        : answer;
-      setRenderedMarkdown(body, finalAnswer, renderMarkdown);
-      article.removeAttribute("aria-busy");
-      addTools(article, finalAnswer, question);
-      rememberResponse(question, finalAnswer, historyForContext);
-      setStatus("Ready · on-device", "ready");
-      appRoot.dataset.state = "responding";
-      window.clearTimeout(responseResetTimer);
-      responseResetTimer = window.setTimeout(() => {
-        if (appRoot.dataset.state === "responding")
-          appRoot.dataset.state = "idle";
-      }, 1100);
     } catch (error) {
-      console.error("Kyōka Suigetsu response generation failed:", error);
-      article.removeAttribute("aria-busy");
-      const fallbackAnswer = formatVerifiedFallback(question, verifiedContext);
-      if (fallbackRenderer) {
-        setRenderedMarkdown(body, fallbackAnswer, fallbackRenderer);
-      } else {
-        body.textContent = fallbackAnswer
-          .replace(/^### /gm, "")
-          .replace(/\*\*/g, "");
-      }
-      addTools(article, fallbackAnswer, question);
-      rememberResponse(question, fallbackAnswer, historyForContext);
-      setStatus("AI unavailable · verified info shown", "ready");
+      void Promise.resolve(activeEngine.interruptGenerate()).catch(() => {});
+      void iterator.return?.().catch(() => {});
+      throw error;
     } finally {
       if (renderFrame) cancelAnimationFrame(renderFrame);
       renderFrame = 0;
+    }
+
+    const trimmed = answer.trim();
+    if (!trimmed || isUnusableResponse(trimmed, question)) {
+      body.replaceChildren();
+      throw new ChatFailure("unreliable");
+    }
+    return trimmed;
+  };
+
+  const askAi = async (
+    question: string,
+    existingArticle?: HTMLElement,
+    history: readonly ConversationTurn[] = conversationHistory,
+  ) => {
+    if (busy) return;
+    busy = true;
+    retryWhenOnline = null;
+    const historyForContext = [...history];
+    const { article, body } = prepareAssistantArticle(existingArticle);
+    thinkingText.textContent = engine
+      ? "Thinking…"
+      : "Loading the on-device AI…";
+    thinkingIndicator.hidden = false;
+    setStatus(engine ? "Thinking…" : "Preparing on-device AI…", "loading");
+    syncComposer();
+    scrollToLatest();
+
+    try {
+      const renderPromise = loadRenderer();
+      if (!engine && !(await initializeModel())) {
+        throw (
+          lastInitFailure ??
+          new ChatFailure(
+            aiSupport === "unsupported" ? "unsupported" : "engine",
+          )
+        );
+      }
+      const activeEngine = engine;
+      if (!activeEngine) throw new ChatFailure("engine");
+      const render = await renderPromise;
+      thinkingText.textContent = "Thinking…";
+      setStatus("Thinking…", "loading");
+
+      let answer = "";
+      for (let attempt = 0; attempt < 2 && !answer; attempt += 1) {
+        try {
+          answer = await streamAnswer(
+            activeEngine,
+            question,
+            historyForContext,
+            body,
+            render,
+            attempt === 0 ? 0.2 : 0.45,
+          );
+        } catch (error) {
+          if (!(error instanceof ChatFailure && error.kind === "unreliable"))
+            throw error;
+          if (attempt === 1) throw error;
+        }
+      }
+
+      setRenderedMarkdown(body, answer, render);
+      article.removeAttribute("aria-busy");
+      addTools(article, answer, question);
+      rememberResponse(question, answer, historyForContext);
+      idleStatus();
+      settleResponding();
+    } catch (error) {
+      const failure = toFailure(error);
+      console.error("Kyōka Suigetsu response generation failed:", error);
+      if (failure.kind === "timeout" || failure.kind === "engine") {
+        teardownEngine();
+      }
+      showFailure(article, failure, question, historyForContext);
+      setStatus(failureCopy[failure.kind].status, "error");
+    } finally {
       thinkingIndicator.hidden = true;
       busy = false;
       syncComposer();
       scrollToLatest();
     }
-  }
+  };
 
-  const initializeModel = async () => {
-    if (engine || initialization) return initialization;
-    if (!("gpu" in navigator)) {
-      setupPanel.hidden = false;
-      modelMessage.textContent =
-        "WebGPU isn't available here. Try a recent Chrome or Edge browser.";
-      progress.hidden = true;
-      retryButton.hidden = true;
-      setStatus("WebGPU unavailable", "error");
-      syncComposer();
-      return;
-    }
+  type GpuAdapterLike = { features: { has(feature: string): boolean } };
+  type GpuLike = {
+    requestAdapter(options?: {
+      powerPreference?: string;
+    }): Promise<GpuAdapterLike | null>;
+  };
 
+  const showSetup = (
+    message: string,
+    action?: { label: string; run: () => void },
+  ) => {
     setupPanel.hidden = false;
-    modelMessage.textContent = "Preparing Kyōka Suigetsu…";
+    modelMessage.textContent = message;
     progress.hidden = true;
-    progress.value = 0;
-    retryButton.hidden = true;
-    setStatus("Preparing on-device model…", "loading");
+    retryButton.hidden = !action;
+    retryButton.textContent = action?.label ?? "";
+    retryButton.onclick = action ? () => action.run() : null;
+  };
+
+  const markUnsupported = (reason: string) => {
+    aiSupport = "unsupported";
+    unsupportedReason = reason;
+  };
+
+  const detectCapability = () => {
+    capabilityCheck ??= (async () => {
+      const gpu = (navigator as Navigator & { gpu?: GpuLike }).gpu;
+      const deviceMemory = (navigator as Navigator & { deviceMemory?: number })
+        .deviceMemory;
+      if (!window.isSecureContext || !gpu || typeof Worker === "undefined") {
+        markUnsupported("This browser doesn't support on-device AI (WebGPU).");
+        return;
+      }
+      if (typeof deviceMemory === "number" && deviceMemory < 4) {
+        markUnsupported(
+          "This device doesn't have enough memory for on-device AI.",
+        );
+        return;
+      }
+      try {
+        const adapter = await withTimeout(
+          gpu.requestAdapter({ powerPreference: "high-performance" }),
+          8000,
+        );
+        if (!adapter) {
+          markUnsupported("No compatible GPU is available for on-device AI.");
+          return;
+        }
+        modelId = adapter.features.has("shader-f16")
+          ? MODEL_IDS.f16
+          : MODEL_IDS.f32;
+        aiSupport = "supported";
+        aiAllowed = !coarsePointer.matches;
+        if (!aiAllowed && "caches" in window) {
+          aiAllowed = await caches
+            .open("webllm/model")
+            .then((cache) => cache.keys())
+            .then((requests) =>
+              requests.some((request) => request.url.includes(modelId)),
+            )
+            .catch(() => false);
+        }
+      } catch {
+        markUnsupported("The GPU didn't respond, so on-device AI is off.");
+      }
+    })();
+    return capabilityCheck;
+  };
+
+  const teardownEngine = () => {
+    const activeEngine = engine;
+    engine = null;
+    if (activeEngine)
+      void Promise.resolve(activeEngine.unload()).catch(() => {});
+    worker?.terminate();
+    worker = null;
+  };
+
+  const showModelState = () => {
+    if (engine) {
+      setupPanel.hidden = true;
+    } else if (aiSupport === "unsupported") {
+      showSetup(`${unsupportedReason} Answers use verified portfolio data.`);
+    } else if (aiSupport === "supported" && !aiAllowed) {
+      showSetup(
+        "Answers use verified portfolio data. On-device AI needs a one-time model download.",
+        {
+          label: "Enable AI",
+          run: () => {
+            aiAllowed = true;
+            void initializeModel();
+          },
+        },
+      );
+    } else if (lastInitFailure) {
+      const copy = failureCopy[lastInitFailure.kind];
+      showSetup(`${copy.title}. ${copy.detail}`, {
+        label: "Try again",
+        run: () => void initializeModel(),
+      });
+    } else if (!initialization) {
+      setupPanel.hidden = true;
+    }
+    idleStatus();
+  };
+
+  const initializeModel = (): Promise<boolean> => {
+    if (engine) return Promise.resolve(true);
+    if (initialization) return initialization;
 
     initialization = (async () => {
+      let stallTimer = 0;
+      let loading = true;
       try {
-        const { CreateMLCEngine, prebuiltAppConfig } =
+        await detectCapability();
+        if (aiSupport !== "supported") {
+          throw new ChatFailure("unsupported", unsupportedReason);
+        }
+        aiAllowed = true;
+        lastInitFailure = null;
+        showSetup("Preparing Kyōka Suigetsu…");
+        setStatus("Preparing on-device AI…", "loading");
+
+        const { CreateWebWorkerMLCEngine, prebuiltAppConfig } =
           await import("@mlc-ai/web-llm");
-        engine = await CreateMLCEngine(MODEL_ID, {
+        const modelWorker = new Worker(
+          new URL("./kyoka-llm-worker.ts", import.meta.url),
+          { type: "module" },
+        );
+        worker = modelWorker;
+        const failed = new Promise<never>((_, reject) => {
+          const armStall = () => {
+            window.clearTimeout(stallTimer);
+            if (!loading) return;
+            stallTimer = window.setTimeout(
+              () =>
+                reject(
+                  new ChatFailure(navigator.onLine ? "network" : "offline"),
+                ),
+              MODEL_LOAD_STALL_MS,
+            );
+          };
+          armStall();
+          modelWorker.addEventListener("error", (event) =>
+            reject(new ChatFailure("engine", event.message)),
+          );
+          window.addEventListener(
+            "offline",
+            () => {
+              if (loading) reject(new ChatFailure("offline"));
+            },
+            { once: true },
+          );
+          modelWorker.addEventListener("message", armStall);
+        });
+        failed.catch(() => {});
+        const created = CreateWebWorkerMLCEngine(modelWorker, modelId, {
           appConfig: { ...prebuiltAppConfig, cacheBackend: "cache" },
           initProgressCallback: (report) => {
             if (!Number.isFinite(report.progress)) return;
             const value = Math.max(0, Math.min(1, report.progress));
-            const percentage = Math.round(value * 100);
-            progress.value = value;
-            progress.hidden = false;
-            modelMessage.textContent =
+            const label =
               value >= 0.99
                 ? "Almost ready…"
-                : `Loading AI model: ${percentage}%`;
+                : `Loading AI model: ${Math.round(value * 100)}%`;
+            progress.value = value;
+            progress.hidden = false;
+            modelMessage.textContent = label;
+            if (busy) thinkingText.textContent = label;
           },
         });
+        created.catch(() => {});
+        const readyEngine = await Promise.race([created, failed]);
+        if (worker !== modelWorker) {
+          void Promise.resolve(readyEngine.unload()).catch(() => {});
+          modelWorker.terminate();
+          throw new ChatFailure("engine");
+        }
+        engine = readyEngine;
+        modelWorker.addEventListener("error", (event) => {
+          if (worker !== modelWorker) return;
+          console.error("Kyōka Suigetsu AI worker crashed:", event.message);
+          teardownEngine();
+          lastInitFailure = new ChatFailure("engine");
+          if (!busy) showModelState();
+        });
         setupPanel.hidden = true;
-        setStatus("Ready · on-device", "ready");
-        syncComposer();
-        if (!panel.hidden) input.focus();
-      } catch {
+        idleStatus();
+        if (!panel.hidden && !coarsePointer.matches && !busy) input.focus();
+        return true;
+      } catch (error) {
+        teardownEngine();
+        const failure = toFailure(error);
+        console.error("Kyōka Suigetsu model failed to load:", error);
+        if (failure.kind === "unsupported" && aiSupport === "supported") {
+          markUnsupported(
+            "This browser or GPU can't run the on-device AI model.",
+          );
+        }
+        lastInitFailure = failure.kind === "unsupported" ? null : failure;
+        return false;
+      } finally {
+        loading = false;
+        window.clearTimeout(stallTimer);
         initialization = null;
-        modelMessage.textContent =
-          "The model couldn't load. Check WebGPU and your connection, then try again.";
-        progress.hidden = true;
-        retryButton.hidden = false;
-        setStatus("Model unavailable · retry", "error");
-        syncComposer();
+        if (!engine) showModelState();
       }
     })();
 
@@ -885,11 +1399,27 @@ if (
     panel.setAttribute("aria-hidden", "false");
     launcher.setAttribute("aria-expanded", "true");
     requestAnimationFrame(() => panel.classList.add("is-open"));
-    void initializeModel();
-    if (engine) input.focus();
+    syncSheetLock();
+    updateVisualViewport();
+    void loadRenderer();
+    if (!coarsePointer.matches) input.focus();
+    void detectCapability().then(() => {
+      if (usesAi() && !engine) void initializeModel();
+      else showModelState();
+    });
+  };
+
+  const syncSheetLock = () => {
+    document.documentElement.classList.toggle(
+      "kyoka-sheet-open",
+      !panel.hidden &&
+        !panel.classList.contains("is-minimized") &&
+        sheetLayout.matches,
+    );
   };
 
   const closePanel = () => {
+    document.documentElement.classList.remove("kyoka-sheet-open");
     panel.classList.remove("is-open");
     panel.setAttribute("aria-hidden", "true");
     launcher.setAttribute("aria-expanded", "false");
@@ -908,38 +1438,60 @@ if (
     panel.classList.remove("is-minimized");
     minimizeButton.setAttribute("aria-label", "Minimize chat");
     minimizeButton.title = "Minimize chat";
-    if (engine) input.focus();
+    syncSheetLock();
+    if (!coarsePointer.matches) input.focus();
   };
 
   const resetConversation = () => {
     if (busy) return;
     conversationMessages.replaceChildren();
     conversationHistory.length = 0;
+    retryWhenOnline = null;
     welcome.hidden = false;
     input.value = "";
     input.style.height = "auto";
-    if (engine) {
-      setStatus("Ready · on-device", "ready");
-    } else if (initialization) {
-      setStatus("Preparing on-device model…", "loading");
-    } else if (appRoot.dataset.state !== "error") {
-      setStatus("On-device · not loaded", "idle");
-    }
+    idleStatus();
     syncComposer();
     scrollArea.scrollTop = 0;
-    input.focus();
+    if (!coarsePointer.matches) input.focus();
   };
 
   const updateVisualViewport = () => {
     const viewport = window.visualViewport;
+    const height = viewport?.height ?? window.innerHeight;
+    const offsetTop = viewport?.offsetTop ?? 0;
+    appRoot.style.setProperty("--chat-visible-height", `${height}px`);
+    appRoot.style.setProperty("--chat-viewport-offset-top", `${offsetTop}px`);
     appRoot.style.setProperty(
-      "--chat-visible-height",
-      `${viewport?.height ?? window.innerHeight}px`,
+      "--chat-keyboard-inset",
+      `${Math.max(0, Math.round(window.innerHeight - height - offsetTop))}px`,
     );
-    appRoot.style.setProperty(
-      "--chat-viewport-offset-top",
-      `${viewport?.offsetTop ?? 0}px`,
-    );
+    if (document.activeElement === input) scrollToLatest();
+  };
+
+  const answerPortfolioQuestion = async (question: string) => {
+    if (aiSupport === "unknown") {
+      busy = true;
+      syncComposer();
+      try {
+        await detectCapability();
+      } finally {
+        busy = false;
+        syncComposer();
+      }
+    }
+    if (usesAi()) {
+      await askAi(question);
+      return;
+    }
+    busy = true;
+    syncComposer();
+    try {
+      await renderVerifiedAnswer(question, [...conversationHistory]);
+    } finally {
+      busy = false;
+      syncComposer();
+    }
   };
 
   launcher.addEventListener("click", () => {
@@ -959,12 +1511,12 @@ if (
       panel.classList.add("is-minimized");
       minimizeButton.setAttribute("aria-label", "Restore chat");
       minimizeButton.title = "Restore chat";
+      syncSheetLock();
     }
   });
 
   closeButton.addEventListener("click", closePanel);
   clearButton.addEventListener("click", resetConversation);
-  retryButton.addEventListener("click", () => void initializeModel());
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     const question = input.value.trim();
@@ -993,14 +1545,7 @@ if (
       return;
     }
 
-    busy = true;
-    syncComposer();
-    void (async () => {
-      if (!engine) await initializeModel();
-      busy = false;
-      syncComposer();
-      if (engine) void generateResponse(question);
-    })();
+    void answerPortfolioQuestion(question);
   });
 
   input.addEventListener("input", () => {
@@ -1016,21 +1561,44 @@ if (
     }
   });
 
-  suggestions
-    .querySelectorAll<HTMLButtonElement>("[data-suggestion]")
-    .forEach((button) => {
-      button.addEventListener("click", () => {
-        input.value = button.dataset.suggestion ?? "";
-        form.requestSubmit();
-      });
+  suggestionButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      if (busy) return;
+      input.value = button.dataset.suggestion ?? "";
+      form.requestSubmit();
     });
+  });
 
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !panel.hidden) closePanel();
   });
 
+  window.addEventListener("online", () => {
+    if (busy) return;
+    const pending = retryWhenOnline;
+    retryWhenOnline = null;
+    if (
+      lastInitFailure &&
+      (lastInitFailure.kind === "offline" || lastInitFailure.kind === "network")
+    ) {
+      lastInitFailure = null;
+    }
+    if (pending) {
+      pending();
+    } else if (!panel.hidden && usesAi() && !engine) {
+      void initializeModel();
+    } else {
+      showModelState();
+    }
+  });
+  window.addEventListener("offline", () => {
+    if (!busy) idleStatus();
+  });
+
   window.visualViewport?.addEventListener("resize", updateVisualViewport);
   window.visualViewport?.addEventListener("scroll", updateVisualViewport);
   window.addEventListener("resize", updateVisualViewport);
+  sheetLayout.addEventListener("change", syncSheetLock);
   updateVisualViewport();
+  syncComposer();
 }
